@@ -1,9 +1,12 @@
-// Shelf browsing for iPhone: swipe sideways along a shelf, scroll down between shelves,
-// tap a spine to pull the title out and turn it to its front cover (CoverStage).
-// Pinch a shelf to fit more or fewer spines. Rearranging only happens in Arrange mode.
+// Shelf browsing for iPhone (Shelves Round 6): the Round 5 wooden case with cloth spines,
+// covers facing out and the odd book lying flat. Swipe sideways along a shelf, scroll down
+// between shelves, tap a title to pull it off and spin it (CoverStage).
+// Pinch a shelf to fit more or fewer spines. Rearranging only happens in Arrange mode,
+// where every title stands as a plain spine so it can be dragged.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -31,49 +34,20 @@ import Animated, {
 
 import { RS } from '@/constants/theme';
 import { posterAt, type Shelf, type ShelfItem, type Visibility } from '@/lib/supabase/shelves';
-import { CoverStage, type Rect } from './CoverStage';
+import { CoverStage } from './CoverStage';
+import { BAND, FONT_SPINE, kindOf, shelfSize, useSpineColor } from './shelfLook';
+import { PAD_X, firstUnitAfter, layout, rowHeight } from './shelfGeometry';
 
 /* ───────── geometry ───────── */
 
-const PAD_X = 16;
-const GAP = 4;
-const HEADROOM = 22;
-const SPINE_H = 186;
-const TRACK_H = HEADROOM + SPINE_H + 12;
 const EDGE = 48; // drag near a shelf edge to scroll it
-const VIRTUAL_FROM = 60; // render only nearby spines on shelves longer than this
+const VIRTUAL_FROM = 60; // render only nearby titles on shelves longer than this
+const TAP_AFTER_SCROLL_MS = 140; // a touch that stops a moving shelf never opens a title
 
 function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
-}
-const spineWidth = (key: string) => 38 + (hash(key) % 3) * 6;
-const spineHeight = (key: string) => Math.round(SPINE_H * (0.9 + ((hash(key) >> 3) % 11) / 100));
-type Geo = { lefts: number[]; widths: number[]; width: number };
-function layout(items: ShelfItem[], density: number): Geo {
-  const lefts: number[] = [];
-  const widths: number[] = [];
-  const gap = Math.max(2, Math.round(GAP * density));
-  let x = PAD_X;
-  for (const it of items) {
-    const w = Math.round(spineWidth(it.key) * density);
-    lefts.push(x);
-    widths.push(w);
-    x += w + gap;
-  }
-  return { lefts, widths, width: x - gap + PAD_X };
-}
-/** First index whose spine ends after x. */
-function firstAfter(geo: Geo, x: number) {
-  let lo = 0;
-  let hi = geo.lefts.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (geo.lefts[mid] + geo.widths[mid] < x) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 }
 const fallbackColor = (seed: string) => `hsl(${hash(seed) % 360}, 26%, 22%)`;
 
@@ -88,9 +62,9 @@ function openTitle(item: ShelfItem) {
 
 /* ───────── spine density (pinch or the −/+ buttons), remembered on this device ───────── */
 
-const DENSITIES = [0.7, 0.85, 1, 1.2];
-const DENSITY_KEY = 'reelshelf.shelves.density';
-let densityIndex = 2;
+const DENSITIES = [0.85, 1, 1.15, 1.3]; // 1 = the Round 5 prototype's size
+const DENSITY_KEY = 'reelshelf.shelves.density.r6';
+let densityIndex = 1;
 let densityLoaded = false;
 const densityListeners = new Set<(i: number) => void>();
 function setDensityIndex(i: number) {
@@ -131,6 +105,8 @@ type SpineProps = {
   total: number;
   left: number;
   width: number;
+  density: number;
+  rowH: number;
   hidden: boolean;
   editing: boolean;
   animateLayout: boolean;
@@ -143,11 +119,49 @@ type SpineProps = {
   onDragEnd: (index: number) => void;
 };
 
+/** A title's spine on its side: cloth colour from its cover, a FILM / TV band on cases,
+ *  the title running top to bottom, the year (or rank) at the foot. */
+function SpineFace({ item, width, height, density }: { item: ShelfItem; width: number; height: number; density: number }) {
+  const c = useSpineColor(item);
+  const kind = kindOf(item.mediaType);
+  const band = BAND[kind];
+  const bandH = band ? Math.round(12 * density) : 0;
+  const footH = Math.round(22 * density);
+  const titleH = height - bandH - footH - 6;
+  const fs = (item.title.length > 14 ? 8.6 : 9.9) * density;
+  const foot = item.rank != null ? String(item.rank) : item.year ?? '';
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}>
+      {band ? (
+        <View style={{ height: bandH, backgroundColor: 'rgba(0,0,0,0.28)', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: Math.max(5.5, 6 * density), fontWeight: '700', letterSpacing: 0.5, color: c.fg }}>{band}</Text>
+        </View>
+      ) : null}
+      {titleH > 0 ? (
+        <View style={{ position: 'absolute', top: bandH + 6 + (titleH - width) / 2, left: (width - titleH) / 2, width: titleH, height: width, justifyContent: 'center', transform: [{ rotate: '90deg' }] }}>
+          <Text numberOfLines={1} style={{ fontFamily: FONT_SPINE, fontSize: fs, letterSpacing: 0.5, textTransform: 'uppercase', color: c.fg }}>
+            {item.title}
+          </Text>
+        </View>
+      ) : null}
+      {foot ? (
+        <View style={{ position: 'absolute', top: height - 6 - footH / 2 - width / 2, left: (width - footH) / 2, width: footH, height: width, justifyContent: 'center', transform: [{ rotate: '90deg' }] }}>
+          <Text numberOfLines={1} style={{ fontSize: Math.max(6.5, 6.3 * density), fontWeight: '700', color: item.rank != null ? RS.colors.gold : c.fg, opacity: item.rank != null ? 1 : 0.8 }}>
+            {foot}
+          </Text>
+        </View>
+      ) : null}
+      <View style={styles.spineHiLeft} />
+      <View style={styles.spineHiRight} />
+    </View>
+  );
+}
+
 const Spine = memo(function Spine({
-  item, index, total, left, width, hidden, editing, animateLayout, onPress, onMove, dragging, scrollAdj, onDragStart, onDragMove, onDragEnd,
+  item, index, total, left, width, density, rowH, hidden, editing, animateLayout, onPress, onMove, dragging, scrollAdj, onDragStart, onDragMove, onDragEnd,
 }: SpineProps) {
-  const h = spineHeight(item.key);
-  const fs = width < 32 ? 10 : item.title.length <= 18 ? 12 : item.title.length <= 32 ? 11 : 10;
+  const { h } = shelfSize(item, density);
+  const isBook = kindOf(item.mediaType) === 'book';
 
   // Arrange mode: press and hold a spine, then drag it along the shelf. A quick swipe
   // still scrolls the shelf, and nothing can be dragged outside Arrange mode.
@@ -189,14 +203,14 @@ const Spine = memo(function Spine({
     <GestureDetector gesture={pan}>
       <Animated.View
         layout={dragging || !animateLayout ? undefined : LinearTransition.duration(220)}
-        style={[styles.spine, styles.spineShadow, { left, width, height: h, top: HEADROOM + SPINE_H - h, opacity: hidden ? 0 : 1 }, dragStyle]}
+        style={[styles.spine, styles.spineShadow, { left, width, height: h, top: rowH - h, borderRadius: isBook ? 2 : 4, opacity: hidden ? 0 : 1 }, dragStyle]}
       >
         <Pressable
           onPress={() => onPress(index)}
           style={StyleSheet.absoluteFill}
           accessibilityRole={editing ? 'adjustable' : 'button'}
           accessibilityLabel={`${item.title}${item.year ? `, ${item.year}` : ''}`}
-          accessibilityHint={editing ? 'Swipe up or down to move. Or hold and drag.' : 'Shows the cover'}
+          accessibilityHint={editing ? 'Swipe up or down to move. Or hold and drag.' : 'Takes it off the shelf'}
           accessibilityValue={{ text: `${index + 1} of ${total}` }}
           accessibilityActions={editing ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
           onAccessibilityAction={(e) => {
@@ -204,36 +218,79 @@ const Spine = memo(function Spine({
             if (e.nativeEvent.actionName === 'decrement') onMove(index, -1);
           }}
         >
-          {item.poster ? (
-            <Image
-              source={posterAt(item.poster, 'w154')}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              contentPosition={{ top: '30%', left: '50%' }}
-              cachePolicy="memory-disk"
-              recyclingKey={item.key}
-              priority="low"
-              transition={0}
-            />
-          ) : (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: fallbackColor(item.title) }]} />
-          )}
-          <View style={styles.spineShade} />
-          {/* Rotated title: a box as tall as the spine, turned on its side. */}
-          <View style={[styles.spineTitleBox, { width: h - 34, height: width, left: (width - (h - 34)) / 2, top: (h - 34 - width) / 2 + 8 }]}>
-            <Text style={[styles.spineTitle, { fontSize: fs }]} numberOfLines={1} ellipsizeMode="tail">
-              {item.title}
-            </Text>
-          </View>
-          <Text style={[styles.spineFoot, item.rank != null && { color: RS.colors.gold }]}>
-            {item.rank != null ? item.rank : item.year ? item.year.slice(-2) : ''}
-          </Text>
+          <SpineFace item={item} width={width} height={h} density={density} />
           {editing ? <View style={styles.spineEditing} /> : null}
         </Pressable>
       </Animated.View>
     </GestureDetector>
   );
 });
+
+/** A cover facing out (films and TV sit in their case). */
+const FaceOut = memo(function FaceOut({ item, index, total, left, width, density, rowH, hidden, onPress }: {
+  item: ShelfItem; index: number; total: number; left: number; width: number; density: number; rowH: number; hidden: boolean; onPress: (i: number) => void;
+}) {
+  const { h, kind } = shelfSize(item, density);
+  const isCase = kind !== 'book';
+  return (
+    <Pressable
+      onPress={() => onPress(index)}
+      style={[styles.faceOut, { left, width, height: h, top: rowH - h, padding: isCase ? 3 : 0, borderRadius: isCase ? 5 : 2, opacity: hidden ? 0 : 1 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}${item.year ? `, ${item.year}` : ''}, cover facing out`}
+      accessibilityHint="Takes it off the shelf"
+      accessibilityValue={{ text: `${index + 1} of ${total}` }}
+    >
+      <View style={[StyleSheet.absoluteFill, { margin: isCase ? 3 : 0, borderRadius: 2, overflow: 'hidden' }]}>
+        {item.poster ? (
+          <Image source={posterAt(item.poster, 'w154')} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" recyclingKey={item.key} priority="low" transition={0} />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: fallbackColor(item.title) }]} />
+        )}
+        <LinearGradient colors={['rgba(255,255,255,0.12)', 'rgba(255,255,255,0)']} locations={[0, 0.3]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      </View>
+    </Pressable>
+  );
+});
+
+/** Two books lying flat, one on the other. */
+const Stack = memo(function Stack({ items, indices, total, left, width, density, rowH, hiddenKey, onPress }: {
+  items: ShelfItem[]; indices: number[]; total: number; left: number; width: number; density: number; rowH: number; hiddenKey: string | null; onPress: (i: number) => void;
+}) {
+  let bottom = 0;
+  return (
+    <>
+      {indices.map((i) => {
+        const it = items[i];
+        const s = shelfSize(it, density);
+        const top = rowH - bottom - s.spineW;
+        bottom += s.spineW + 1;
+        return <FlatSpine key={it.key} item={it} index={i} total={total} left={left} top={top} length={s.h} thick={s.spineW} density={density} hidden={hiddenKey === it.key} onPress={onPress} />;
+      })}
+    </>
+  );
+});
+
+function FlatSpine({ item, index, total, left, top, length, thick, density, hidden, onPress }: {
+  item: ShelfItem; index: number; total: number; left: number; top: number; length: number; thick: number; density: number; hidden: boolean; onPress: (i: number) => void;
+}) {
+  const c = useSpineColor(item);
+  return (
+    <Pressable
+      onPress={() => onPress(index)}
+      style={[styles.flat, { left, top, width: length, height: thick, backgroundColor: c.bg, opacity: hidden ? 0 : 1 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}${item.year ? `, ${item.year}` : ''}, lying flat`}
+      accessibilityHint="Takes it off the shelf"
+      accessibilityValue={{ text: `${index + 1} of ${total}` }}
+    >
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: FONT_SPINE, fontSize: 9 * density, letterSpacing: 0.5, textTransform: 'uppercase', color: c.fg }}>
+        {item.title}
+      </Text>
+      {item.year ? <Text style={{ fontSize: Math.max(6.5, 6.3 * density), fontWeight: '700', opacity: 0.8, color: c.fg }}>{item.year}</Text> : null}
+    </Pressable>
+  );
+}
 
 /* ───────── shelf row ───────── */
 
@@ -246,7 +303,10 @@ type RowProps = {
   canEdit: boolean;
   registerTrack: (id: string, ref: ScrollView | null) => void;
   getScrollX: (id: string) => number;
-  onOpen: (shelfId: string, key: string, rectFor: (key: string) => Rect | null) => void;
+  onOpen: (shelfId: string, key: string) => void;
+  registerReveal: (id: string, fn: ((key: string) => void) | null) => void;
+  recentlyScrolled: () => boolean;
+  noteScroll: () => void;
   onMove: (shelfId: string, index: number, delta: number) => void;
   onToggleEdit: (id: string) => void;
   onVisibility: (shelf: Shelf) => void;
@@ -268,7 +328,8 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
   // Gestures call through refs so they are never rebuilt in the middle of a drag or pinch.
   const pRef = useRef(p);
   pRef.current = p;
-  const baseGeo = useMemo(() => layout(shelf.items, density), [shelf.items, density]);
+  const rowH = rowHeight(density);
+  const baseGeo = useMemo(() => layout(shelf.items, density, p.editing), [shelf.items, density, p.editing]);
   const geoRef = useRef(baseGeo);
   geoRef.current = baseGeo;
   const itemsRef = useRef(shelf.items);
@@ -291,10 +352,10 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
   const BUCKET = Math.max(160, Math.round(screenW / 2));
   const [bucket, setBucket] = useState(0);
   const range = useMemo<[number, number]>(() => {
-    if (shelf.items.length <= VIRTUAL_FROM) return [0, shelf.items.length - 1];
+    if (shelf.items.length <= VIRTUAL_FROM) return [0, baseGeo.units.length - 1];
     const x0 = bucket * BUCKET - screenW;
     const x1 = bucket * BUCKET + BUCKET + 2 * screenW;
-    return [firstAfter(baseGeo, x0), Math.min(shelf.items.length - 1, firstAfter(baseGeo, x1))];
+    return [firstUnitAfter(baseGeo, x0), Math.min(baseGeo.units.length - 1, firstUnitAfter(baseGeo, x1))];
   }, [bucket, BUCKET, screenW, baseGeo, shelf.items.length]);
 
   /* ── drag to arrange ── */
@@ -306,7 +367,7 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
   const scrollAdj = useSharedValue(0);
   const justDragged = useRef(false);
   const order = useMemo(() => (drag ? moved(shelf.items, drag.from, drag.to) : shelf.items), [shelf.items, drag]);
-  const geo = useMemo(() => (drag ? layout(order, density) : baseGeo), [drag, order, baseGeo, density]);
+  const geo = useMemo(() => (drag ? layout(order, density, true) : baseGeo), [drag, order, baseGeo, density]);
   const trackRef = useRef<ScrollView | null>(null);
 
   const retarget = useCallback(() => {
@@ -385,29 +446,37 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
   );
   useEffect(() => stopAuto, []);
 
-  /* ── tap a spine: work out where every spine is on screen right now, then open ── */
+  /* ── tap a title: open it, unless the touch was really stopping or starting a scroll ── */
   const onPress = useCallback(
     (i: number) => {
-      if (justDragged.current) return;
+      if (justDragged.current || pRef.current.recentlyScrolled()) return;
       const key = itemsRef.current[i]?.key;
-      if (!key) return;
-      wrapRef.current?.measureInWindow((wx, wy, ww) => {
-        const scrollX = p.getScrollX(shelf.id);
-        const rectFor = (k: string): Rect | null => {
-          const idx = itemsRef.current.findIndex((it) => it.key === k);
-          const g = geoRef.current;
-          if (idx < 0 || g.lefts[idx] == null) return null;
-          const x = wx + g.lefts[idx] - scrollX;
-          const w = g.widths[idx];
-          if (x + w < wx + 2 || x > wx + ww - 2) return null;
-          const h = spineHeight(k);
-          return { x, y: wy + HEADROOM + SPINE_H - h, w, h };
-        };
-        p.onOpen(shelf.id, key, rectFor);
-      });
+      if (key) pRef.current.onOpen(shelfId, key);
     },
-    [p, shelf.id]
+    [shelfId]
   );
+
+  /* ── before a title goes back: make sure its slot is on screen (only moves if it isn't) ── */
+  useEffect(() => {
+    const reveal = (k: string) => {
+      const idx = itemsRef.current.findIndex((it) => it.key === k);
+      const g = geoRef.current;
+      const track = trackRef.current;
+      if (idx < 0 || !track) return;
+      const x = pRef.current.getScrollX(shelfId);
+      const viewW = wrapBox.current.w || screenW - 40;
+      const l = g.lefts[idx], r = l + g.widths[idx];
+      let next = x;
+      if (l < x + 16) next = Math.max(0, l - 40);
+      else if (r > x + viewW - 24) next = Math.min(Math.max(0, g.width - viewW), r - viewW + 48);
+      if (next !== x) {
+        track.scrollTo({ x: next, animated: false });
+        pRef.current.onTrackScroll(shelfId, next);
+      }
+    };
+    pRef.current.registerReveal(shelfId, reveal);
+    return () => pRef.current.registerReveal(shelfId, null);
+  }, [shelfId, screenW]);
   const onMove = useCallback((i: number, d: number) => p.onMove(shelf.id, i, d), [p, shelf.id]);
 
   /* ── pinch to change spine density ── */
@@ -438,6 +507,7 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
   }, [p.densityIndex, pinchLevel]);
 
   const onScroll = (x: number) => {
+    p.noteScroll();
     p.onTrackScroll(shelf.id, x);
     const b = Math.max(0, Math.floor(x / BUCKET));
     if (b !== bucket) setBucket(b);
@@ -465,10 +535,13 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
       </View>
       {p.editing ? <Text style={styles.editHint}>Hold a title and drag it, or tap it and use the Move buttons.</Text> : null}
       {shelf.items.length === 0 ? (
-        <Text style={styles.empty}>Nothing here yet.</Text>
+        <View>
+          <Text style={styles.empty}>Nothing here yet.</Text>
+          <LinearGradient pointerEvents="none" colors={['#4a2e1d', '#3a2416', '#24160d']} locations={[0, 0.4, 1]} style={[styles.plank, { position: 'relative', marginTop: 10 }]} />
+        </View>
       ) : (
         <GestureDetector gesture={pinch}>
-          <View ref={wrapRef} collapsable={false}>
+          <View ref={wrapRef} collapsable={false} onLayout={(e) => (wrapBox.current = { x: wrapBox.current.x, w: e.nativeEvent.layout.width })}>
             <GestureDetector gesture={nativeScroll}>
               <ScrollView
                 ref={(r) => {
@@ -481,37 +554,76 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
                 scrollEventThrottle={32}
                 scrollEnabled={!drag}
                 onScroll={(e) => onScroll(e.nativeEvent.contentOffset.x)}
-                contentContainerStyle={{ width: geo.width, height: TRACK_H }}
+                contentContainerStyle={{ width: geo.width, height: rowH }}
                 accessibilityRole="list"
                 accessibilityLabel={shelf.title}
               >
-                {shelf.items.map((it, i) => {
-                  const isDragged = drag?.from === i;
-                  if (!isDragged && (i < range[0] || i > range[1])) return null;
-                  return (
-                    <Spine
-                      key={it.key}
-                      item={it}
-                      index={i}
-                      total={shelf.items.length}
-                      left={isDragged ? baseGeo.lefts[i] : geo.lefts[drag ? order.indexOf(it) : i]}
-                      width={baseGeo.widths[i]}
-                      hidden={p.hiddenKey === it.key}
-                      editing={p.editing}
-                      animateLayout={animateLayout}
-                      onPress={onPress}
-                      onMove={onMove}
-                      dragging={isDragged}
-                      scrollAdj={scrollAdj}
-                      onDragStart={onDragStart}
-                      onDragMove={onDragMove}
-                      onDragEnd={onDragEnd}
-                    />
-                  );
-                })}
-                <View style={[styles.plank, { width: geo.width }]} />
+                {p.editing
+                  ? shelf.items.map((it, i) => {
+                      const isDragged = drag?.from === i;
+                      if (!isDragged && (i < range[0] || i > range[1])) return null;
+                      return (
+                        <Spine
+                          key={it.key}
+                          item={it}
+                          index={i}
+                          total={shelf.items.length}
+                          left={isDragged ? baseGeo.lefts[i] : geo.lefts[drag ? order.indexOf(it) : i]}
+                          width={baseGeo.widths[i]}
+                          density={density}
+                          rowH={rowH}
+                          hidden={p.hiddenKey === it.key}
+                          editing
+                          animateLayout={animateLayout}
+                          onPress={onPress}
+                          onMove={onMove}
+                          dragging={isDragged}
+                          scrollAdj={scrollAdj}
+                          onDragStart={onDragStart}
+                          onDragMove={onDragMove}
+                          onDragEnd={onDragEnd}
+                        />
+                      );
+                    })
+                  : baseGeo.units.slice(range[0], range[1] + 1).map((u) => {
+                      const i = u.idx[0];
+                      const it = shelf.items[i];
+                      if (u.kind === 'face') {
+                        return <FaceOut key={it.key} item={it} index={i} total={shelf.items.length} left={u.left} width={u.width} density={density} rowH={rowH} hidden={p.hiddenKey === it.key} onPress={onPress} />;
+                      }
+                      if (u.kind === 'stack') {
+                        return <Stack key={it.key} items={shelf.items} indices={u.idx} total={shelf.items.length} left={u.left} width={u.width} density={density} rowH={rowH} hiddenKey={p.hiddenKey} onPress={onPress} />;
+                      }
+                      return (
+                        <Spine
+                          key={it.key}
+                          item={it}
+                          index={i}
+                          total={shelf.items.length}
+                          left={u.left}
+                          width={u.width}
+                          density={density}
+                          rowH={rowH}
+                          hidden={p.hiddenKey === it.key}
+                          editing={false}
+                          animateLayout={animateLayout}
+                          onPress={onPress}
+                          onMove={onMove}
+                          dragging={false}
+                          scrollAdj={scrollAdj}
+                          onDragStart={onDragStart}
+                          onDragMove={onDragMove}
+                          onDragEnd={onDragEnd}
+                        />
+                      );
+                    })}
               </ScrollView>
             </GestureDetector>
+            {/* depth at the back of the shelf, and the ends fading into the case */}
+            <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.75)', 'rgba(0,0,0,0)']} style={styles.rowShadow} />
+            <LinearGradient pointerEvents="none" colors={[CASE_INNER, 'rgba(23,15,11,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowFade, { left: 0, width: 12 }]} />
+            <LinearGradient pointerEvents="none" colors={['rgba(23,15,11,0)', CASE_INNER]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.rowFade, { right: 0, width: 24 }]} />
+            <LinearGradient pointerEvents="none" colors={['#4a2e1d', '#3a2416', '#24160d']} locations={[0, 0.4, 1]} style={styles.plank} />
           </View>
         </GestureDetector>
       )}
@@ -521,7 +633,7 @@ const ShelfRow = memo(function ShelfRow(p: RowProps) {
 
 /* ───────── browser ───────── */
 
-type Stage = { shelfId: string; startKey: string; key: string; rectFor: (key: string) => Rect | null } | null;
+type Stage = { shelfId: string; startKey: string; key: string } | null;
 
 export type ShelfBrowserProps = {
   shelves: Shelf[];
@@ -549,8 +661,18 @@ export function ShelfBrowser({ shelves, canEdit, header, bottomInset = 0, onReor
   const onTrackScroll = useCallback((id: string, x: number) => trackX.current.set(id, x), []);
   const getScrollX = useCallback((id: string) => trackX.current.get(id) ?? 0, []);
 
-  const onOpen = useCallback((shelfId: string, key: string, rectFor: (key: string) => Rect | null) => {
-    setStage((cur) => cur ?? { shelfId, startKey: key, key, rectFor });
+  const onOpen = useCallback((shelfId: string, key: string) => {
+    setStage((cur) => cur ?? { shelfId, startKey: key, key });
+  }, []);
+
+  // A touch that stops (or starts) any scroll — the wall or a shelf — never opens a title.
+  const lastScroll = useRef(0);
+  const noteScroll = useCallback(() => { lastScroll.current = Date.now(); }, []);
+  const recentlyScrolled = useCallback(() => Date.now() - lastScroll.current < TAP_AFTER_SCROLL_MS, []);
+  const reveals = useRef(new Map<string, (key: string) => void>());
+  const registerReveal = useCallback((id: string, fn: ((key: string) => void) | null) => {
+    if (fn) reveals.current.set(id, fn);
+    else reveals.current.delete(id);
   }, []);
 
   /* density: keep the spine under the pinch where it is; other shelves keep their place proportionally */
@@ -624,7 +746,14 @@ export function ShelfBrowser({ shelves, canEdit, header, bottomInset = 0, onReor
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottomInset + 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: bottomInset + 40 }}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onScroll={noteScroll}
+        onScrollEndDrag={noteScroll}
+        onMomentumScrollEnd={noteScroll}
+      >
         {header}
         <View style={styles.toolbar}>
           <View style={styles.segment} accessibilityRole="tablist">
@@ -647,8 +776,10 @@ export function ShelfBrowser({ shelves, canEdit, header, bottomInset = 0, onReor
             </View>
           ) : null}
         </View>
-        {view === 'shelf'
-          ? shelves.map((shelf) => (
+        {view === 'shelf' ? (
+          <View style={styles.caseOuter}>
+            <LinearGradient colors={['#1a110c', '#120c08']} style={styles.caseInner}>
+            {shelves.map((shelf) => (
               <ShelfRow
                 key={shelf.id}
                 shelf={shelf}
@@ -661,13 +792,20 @@ export function ShelfBrowser({ shelves, canEdit, header, bottomInset = 0, onReor
                 getScrollX={getScrollX}
                 onTrackScroll={onTrackScroll}
                 onOpen={onOpen}
+                registerReveal={registerReveal}
+                recentlyScrolled={recentlyScrolled}
+                noteScroll={noteScroll}
                 onMove={move}
                 onToggleEdit={(id) => setEditingId((cur) => (cur === id ? null : id))}
                 onVisibility={chooseVisibility}
                 onPinchDensity={onPinchDensity}
               />
-            ))
-          : shelves.map((shelf) => <FlatShelf key={shelf.id} shelf={shelf} view={view} />)}
+            ))}
+            </LinearGradient>
+          </View>
+        ) : (
+          shelves.map((shelf) => <FlatShelf key={shelf.id} shelf={shelf} view={view} />)
+        )}
       </ScrollView>
 
       {stage && stageShelf ? (
@@ -675,7 +813,7 @@ export function ShelfBrowser({ shelves, canEdit, header, bottomInset = 0, onReor
           key={`${stage.shelfId}:${stage.startKey}`}
           shelf={stageShelf}
           startKey={stage.startKey}
-          spineRect={stage.rectFor}
+          onWillClose={(k) => reveals.current.get(stageShelf.id)?.(k)}
           reduced={reduced}
           canEdit={canEdit}
           editing={editingId === stage.shelfId}
@@ -779,6 +917,8 @@ function FlatShelf({ shelf, view }: { shelf: Shelf; view: 'grid' | 'list' }) {
 
 /* ───────── styles ───────── */
 
+const CASE_INNER = '#170f0b';
+
 const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginBottom: 14 },
   segment: { flexDirection: 'row', padding: 3, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.06)' },
@@ -789,22 +929,27 @@ const styles = StyleSheet.create({
   densityBtn: { width: 40, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   densityGlyph: { fontSize: 20, lineHeight: 22, color: 'rgba(255,255,255,0.85)' },
 
-  shelf: { marginBottom: 22 },
-  head: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 16, gap: 10 },
-  headTitle: { fontSize: 17, fontWeight: '700', color: RS.colors.textPrimary, letterSpacing: -0.2 },
-  headSub: { fontSize: 12.5, color: RS.colors.textSecondary, marginTop: 2 },
+  // Round 5: one wooden case holding every shelf
+  caseOuter: { marginHorizontal: 12, padding: 8, borderRadius: 6, backgroundColor: '#2a1a11', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.05)', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 20, shadowOffset: { width: 0, height: 20 } },
+  caseInner: { borderRadius: 3, overflow: 'hidden' },
+  shelf: { paddingTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingBottom: 6, gap: 10 },
+  headTitle: { fontSize: 14, fontWeight: '700', color: RS.colors.textPrimary, letterSpacing: -0.1 },
+  headSub: { fontSize: 11.5, color: 'rgba(255,255,255,0.55)', marginTop: 2 },
+  rowShadow: { position: 'absolute', left: 0, right: 0, top: 0, height: 18 },
+  rowFade: { position: 'absolute', top: 0, bottom: 12 },
+  faceOut: { position: 'absolute', backgroundColor: '#0a0a0c', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 10, shadowOffset: { width: -3, height: 8 } },
+  flat: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: 2, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.16)', borderBottomWidth: 2, borderBottomColor: 'rgba(0,0,0,0.38)' },
+  spineHiLeft: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.16)' },
+  spineHiRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 2, backgroundColor: 'rgba(0,0,0,0.38)' },
   headActions: { flexDirection: 'row', gap: 6 },
-  editHint: { marginHorizontal: 16, marginTop: 4, fontSize: 12, color: 'rgba(232,195,122,0.9)' },
+  editHint: { marginHorizontal: 12, marginBottom: 6, fontSize: 12, color: 'rgba(232,195,122,0.9)' },
   spineShadow: { shadowColor: '#000', shadowRadius: 12, shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0 },
-  empty: { marginHorizontal: 16, marginTop: 10, fontSize: 13, color: RS.colors.textMuted },
+  empty: { marginHorizontal: 12, marginTop: 10, fontSize: 13, color: RS.colors.textMuted },
 
-  spine: { position: 'absolute', borderTopLeftRadius: 3, borderTopRightRadius: 3, overflow: 'hidden', backgroundColor: '#26211d' },
-  spineShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.52)' },
-  spineTitleBox: { position: 'absolute', justifyContent: 'center', transform: [{ rotate: '-90deg' }] },
-  spineTitle: { color: '#fff', fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },
-  spineFoot: { position: 'absolute', bottom: 7, left: 0, right: 0, textAlign: 'center', fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.75)' },
+  spine: { position: 'absolute', overflow: 'hidden', backgroundColor: '#26211d' },
   spineEditing: { ...StyleSheet.absoluteFillObject, borderWidth: 1, borderColor: 'rgba(232,195,122,0.5)', borderRadius: 3 },
-  plank: { position: 'absolute', left: 0, top: HEADROOM + SPINE_H, height: 9, borderRadius: 2, backgroundColor: '#2d261f' },
+  plank: { height: 12, shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } },
 
   chip: { minHeight: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.04)', justifyContent: 'center' },
   chipOn: { backgroundColor: '#e8c37a', borderColor: '#e8c37a' },
