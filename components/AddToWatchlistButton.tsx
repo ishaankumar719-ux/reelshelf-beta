@@ -28,7 +28,9 @@ type AddToWatchlistButtonProps = {
 
 export default function AddToWatchlistButton({
   movie,
-}: AddToWatchlistButtonProps) {
+  variant = "button",
+  style,
+}: AddToWatchlistButtonProps & { variant?: "button" | "icon"; style?: React.CSSProperties }) {
   const mediaType = movie.mediaType || "movie";
   const [added, setAdded] = useState(false);
 
@@ -59,6 +61,8 @@ export default function AddToWatchlistButton({
         author: mediaType === "book" ? movie.director ?? null : null,
       }}
       defaultShelf={{ on: added, toggle }}
+      variant={variant}
+      style={style}
     />
   );
 }

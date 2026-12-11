@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 import type { TMDBSearchResult } from "./SearchPageClient"
+import AddToWatchlistButton from "@/components/AddToWatchlistButton"
 
 interface SearchResultCardProps {
   result: TMDBSearchResult
@@ -59,6 +60,13 @@ export default function SearchResultCard({
             border: "1px solid var(--rs-border-subtle)",
           }}
         >
+          <span style={{ position: "absolute", top: 6, right: 6, zIndex: 3 }}>
+            <AddToWatchlistButton
+              variant="icon"
+              movie={{ id: String(result.id), mediaType: result.media_type === "tv" ? "tv" : "movie", title: title, year: Number(year) || 0, poster: result.poster_path ? `https://image.tmdb.org/t/p/w342${result.poster_path}` : undefined }}
+              style={{ width: 30, height: 30 }}
+            />
+          </span>
           {result.poster_path && !imgError ? (
             <img
               src={`https://image.tmdb.org/t/p/w342${result.poster_path}`}

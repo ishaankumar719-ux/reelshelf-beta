@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic"
 
 import Link from "next/link"
+import AddToWatchlistButton from "@/components/AddToWatchlistButton"
 import { notFound } from "next/navigation"
 import { localMovies } from "@/lib/localMovies"
 import { localBooks } from "@/lib/localBooks"
@@ -75,6 +76,9 @@ function ItemCard({ item }: { item: ResultItem }) {
         border: "1px solid rgba(255,255,255,0.08)",
         marginBottom: 8,
       }}>
+        <span style={{ position: "absolute", top: 6, right: 6, zIndex: 3 }}>
+          <AddToWatchlistButton variant="icon" movie={{ id: item.id, mediaType: item.mediaType, title: item.title, year: Number(item.year) || 0, poster: item.posterUrl ?? undefined }} style={{ width: 30, height: 30 }} />
+        </span>
         {item.posterUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.posterUrl} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />

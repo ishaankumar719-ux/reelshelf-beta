@@ -26,6 +26,8 @@ type RecommendationItem = {
   poster?: string | null;
   href: string;
   score: number;
+  /** TMDB id for films/shows, book id for books: what shelves store. */
+  shelfId?: string;
 };
 
 function getMediaBadgeLabel(mediaType: MediaType) {
@@ -38,6 +40,7 @@ function getLocalCandidates(mediaType: MediaType): RecommendationItem[] {
   if (mediaType === "movie") {
     return localMovies.map((movie) => ({
       id: movie.id,
+      shelfId: movie.tmdbId ? String(movie.tmdbId) : undefined,
       mediaType: "movie" as const,
       title: movie.title,
       year: Number(movie.year),
@@ -51,6 +54,7 @@ function getLocalCandidates(mediaType: MediaType): RecommendationItem[] {
   if (mediaType === "tv") {
     return localSeries.map((series) => ({
       id: series.id,
+      shelfId: series.tmdbId ? String(series.tmdbId) : undefined,
       mediaType: "tv" as const,
       title: series.title,
       year: Number(series.year),
@@ -63,6 +67,7 @@ function getLocalCandidates(mediaType: MediaType): RecommendationItem[] {
 
   return localBooks.map((book) => ({
     id: book.id,
+    shelfId: book.id,
     mediaType: "book" as const,
     title: book.title,
     year: Number(book.year),
@@ -86,6 +91,7 @@ function RecommendationCard({ item }: { item: RecommendationItem }) {
         mediaType={mediaType}
         size="md"
         href={item.href}
+        shelf={item.shelfId ? { id: item.shelfId } : undefined}
       />
     </div>
   );

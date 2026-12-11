@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic"
 
 import Link from "next/link"
+import AddToWatchlistButton from "@/components/AddToWatchlistButton"
 import { notFound } from "next/navigation"
 import { localBooks } from "@/lib/localBooks"
 import { getBookHrefFromRouteId } from "@/lib/bookRoutes"
@@ -80,9 +81,10 @@ function yearOf(d: string | null | undefined) {
 // ─── Card components ──────────────────────────────────────────────────────────
 
 function MediaCard({
-  href, posterUrl, title, year, mediaType,
+  href, posterUrl, title, year, mediaType, shelfId,
 }: {
   href: string
+  shelfId: string
   posterUrl: string | null
   title: string
   year: string
@@ -100,6 +102,9 @@ function MediaCard({
         border: "1px solid rgba(255,255,255,0.08)",
         marginBottom: 8,
       }}>
+        <span style={{ position: "absolute", top: 6, right: 6, zIndex: 3 }}>
+          <AddToWatchlistButton variant="icon" movie={{ id: shelfId, mediaType: mediaType, title: title, year: Number(year) || 0, poster: posterUrl ?? undefined }} style={{ width: 30, height: 30 }} />
+        </span>
         {posterUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={posterUrl} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />
@@ -220,6 +225,7 @@ export default async function GenrePage({ params }: { params: Promise<{ genre: s
                 <MediaCard
                   key={m.id}
                   href={`/films/${m.id}`}
+                  shelfId={String(m.id)}
                   posterUrl={poster(m.poster_path)}
                   title={m.title ?? ""}
                   year={yearOf(m.release_date)}
@@ -239,6 +245,7 @@ export default async function GenrePage({ params }: { params: Promise<{ genre: s
                 <MediaCard
                   key={t.id}
                   href={getSeriesHrefFromTmdbId(t.id)}
+                  shelfId={String(t.id)}
                   posterUrl={poster(t.poster_path)}
                   title={t.name ?? ""}
                   year={yearOf(t.first_air_date)}
@@ -258,6 +265,7 @@ export default async function GenrePage({ params }: { params: Promise<{ genre: s
                 <MediaCard
                   key={b.id}
                   href={getBookHrefFromRouteId(b.id)}
+                  shelfId={b.id}
                   posterUrl={null}
                   title={b.title}
                   year={b.year}

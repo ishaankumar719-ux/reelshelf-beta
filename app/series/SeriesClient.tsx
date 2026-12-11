@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import Link from "next/link"
+import AddToShelfButton, { toShelfMediaId } from "@/components/AddToShelfButton"
 import { useRouter } from "next/navigation"
 import type { DiscoverItem, CollectionCard } from "@/lib/discoverTypes"
 import { getDiaryMovies, subscribeToDiary } from "@/lib/diary"
@@ -90,9 +91,7 @@ function PremiumCard({
 }) {
   const [inWl, setInWl] = useState(() => isInWatchlist(item.id, item.mediaType))
 
-  function handleWatchlist(e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
+  function handleWatchlist() {
     if (inWl) {
       removeFromWatchlistByMedia(item.id, item.mediaType)
     } else {
@@ -117,6 +116,13 @@ function PremiumCard({
   return (
     <Link href={item.href} className="p-card">
       <div className="p-card-poster">
+        <span className="p-card-shelf">
+          <AddToShelfButton
+            variant="icon"
+            media={{ mediaType: item.mediaType, mediaId: toShelfMediaId(item.id), title: item.title, posterUrl: item.poster, year: item.year || null }}
+            defaultShelf={{ on: inWl, toggle: handleWatchlist }}
+          />
+        </span>
         {item.poster ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.poster} alt={item.title} loading="lazy" />
@@ -147,14 +153,12 @@ function PremiumCard({
             Open
           </Link>
           <button className="p-card-act-btn" onClick={handleLog} type="button">Log</button>
-          <button
-            className={`p-card-act-btn${inWl ? " wl-active" : ""}`}
-            onClick={handleWatchlist}
-            type="button"
-            aria-label={inWl ? "Remove from watchlist" : "Add to watchlist"}
-          >
-            {inWl ? "✓" : "+"}
-          </button>
+          <AddToShelfButton
+            variant="icon"
+            media={{ mediaType: item.mediaType, mediaId: toShelfMediaId(item.id), title: item.title, posterUrl: item.poster, year: item.year || null }}
+            defaultShelf={{ on: inWl, toggle: handleWatchlist }}
+            style={{ width: 30, height: 30 }}
+          />
         </div>
       </div>
     </Link>
@@ -512,6 +516,8 @@ export default function SeriesClient({
         }
         .p-card:hover .p-card-actions { opacity: 1; transform: translateY(0); }
         @media (hover: none) { .p-card-actions { display: none !important; } }
+        .p-card-shelf { position: absolute; top: 8px; right: 8px; z-index: 4; display: none; }
+        @media (hover: none) { .p-card-shelf { display: block; } }
         .p-card-act-btn {
           flex: 1; padding: 6px 4px; border-radius: 5px;
           border: 1px solid rgba(255,255,255,0.14); background: rgba(10,10,15,0.78);

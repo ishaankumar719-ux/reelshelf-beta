@@ -4,6 +4,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { useMemo, useState } from "react"
 import { getPosterUrl, type PosterSize } from "@/src/lib/tmdb-image"
+import AddToWatchlistButton from "@/components/AddToWatchlistButton"
 
 export interface MediaCardProps {
   title: string
@@ -19,6 +20,8 @@ export interface MediaCardProps {
   onLogPress?: () => void
   size?: "sm" | "md" | "lg"
   className?: string
+  /** Shows an "Add to Shelf" button on the poster (cards with href only). id is the route id. */
+  shelf?: { id: string }
 }
 
 const sizeClassMap: Record<NonNullable<MediaCardProps["size"]>, string> = {
@@ -102,6 +105,7 @@ function MediaCardInner({
   posterPath,
   posterUrl,
   onLogPress,
+  shelf,
 }: MediaCardProps) {
   const [imgError, setImgError] = useState(false)
 
@@ -162,13 +166,29 @@ function MediaCardInner({
             </button>
           ) : null}
 
-          {isWatched ? (
+          {shelf ? (
+            <span className="absolute right-2 top-2 z-[2]">
+              <AddToWatchlistButton
+                variant="icon"
+                movie={{
+                  id: shelf.id,
+                  mediaType: mediaType === "film" ? "movie" : mediaType === "series" ? "tv" : "book",
+                  title,
+                  year: Number(year) || 0,
+                  poster: resolvedPosterUrl ?? undefined,
+                }}
+                style={{ width: 30, height: 30 }}
+              />
+            </span>
+          ) : null}
+
+          {!shelf && isWatched ? (
             <div className="absolute right-2 top-2 rounded-full border border-white/12 bg-black/55 px-2 py-1 text-[10px] text-white/90">
               Watched
             </div>
           ) : null}
 
-          {!isWatched && isInWatchlist ? (
+          {!shelf && !isWatched && isInWatchlist ? (
             <div className="absolute right-2 top-2 rounded-full border border-white/12 bg-black/55 px-2 py-1 text-[10px] text-white/90">
               Saved
             </div>

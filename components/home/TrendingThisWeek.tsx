@@ -1,5 +1,7 @@
 "use client";
 
+import AddToWatchlistButton from "@/components/AddToWatchlistButton";
+import { toShelfMediaId } from "@/components/AddToShelfButton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../lib/supabase/client";
@@ -206,6 +208,13 @@ function TrendingCard({
           border: "1px solid rgba(255,255,255,0.06)",
         }}
       >
+        <span style={{ position: "absolute", top: 6, right: 6, zIndex: 3 }}>
+          <AddToWatchlistButton
+            variant="icon"
+            movie={{ id: toShelfMediaId(item.media_id), mediaType: item.media_type, title: item.title, year: item.year, poster: item.poster ?? undefined }}
+            style={{ width: 30, height: 30 }}
+          />
+        </span>
         {item.poster && !imgErr ? (
           <img
             src={item.poster}
