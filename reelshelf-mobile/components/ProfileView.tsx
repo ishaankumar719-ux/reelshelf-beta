@@ -644,7 +644,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                         contentContainerStyle={styles.posterRow}
                         renderItem={({ item }) => (
                           <View>
-                            <PosterCard title={item.title} year={item.year} mediaType={item.mediaType as any} posterUrl={item.poster}
+                            <PosterCard title={item.title} year={item.year} mediaType={item.mediaType as any} posterUrl={item.poster} mediaId={item.routeId}
                               onPress={() => openMediaDetail(item.routeId, item.title, item.poster, item.mediaType)} />
                             {typeof item.rating === 'number' && (
                               <View style={styles.ratingPill}>
@@ -798,7 +798,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                           contentContainerStyle={styles.posterRow}
                           renderItem={({ item }) => (
                             <View>
-                              <PosterCard title={item.title} year={item.year} mediaType={item.mediaType as any} posterUrl={item.poster}
+                              <PosterCard title={item.title} year={item.year} mediaType={item.mediaType as any} posterUrl={item.poster} mediaId={item.routeId}
                                 onPress={() => openMediaDetail(item.routeId, item.title, item.poster, item.mediaType)} />
                               {typeof item.rating === 'number' && (
                                 <View style={styles.ratingPill}>
@@ -820,7 +820,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                           keyExtractor={(item, i) => getMediaKey(item.mediaType, `${item.routeId}-${i}`)}
                           contentContainerStyle={styles.posterRow}
                           renderItem={({ item }) => (
-                            <PosterCard title={item.title} year={item.year} mediaType={item.mediaType as any} posterUrl={item.poster}
+                            <PosterCard title={item.title} year={item.year} mediaType={item.mediaType as any} posterUrl={item.poster} mediaId={item.routeId}
                               onPress={() => openMediaDetail(item.routeId, item.title, item.poster, item.mediaType)} />
                           )}
                         />

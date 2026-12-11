@@ -43,6 +43,7 @@ function Item({ item }: { item: BecauseYouLovedItem }) {
         year={item.year}
         mediaType={item.mediaType}
         posterUrl={item.posterUrl}
+        mediaId={item.id}
         onPress={trigger}
       />
       {item.reason ? (

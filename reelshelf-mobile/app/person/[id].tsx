@@ -87,6 +87,7 @@ export default function PersonDetailScreen() {
                     title={item.title}
                     mediaType={item.mediaType}
                     posterUrl={item.posterUrl}
+                    mediaId={item.id}
                     onPress={() => router.push(`/media/${item.id}?title=${encodeURIComponent(item.title)}&posterUrl=${encodeURIComponent(item.posterUrl ?? '')}&mediaType=${item.mediaType}`)}
                   />
                 )}

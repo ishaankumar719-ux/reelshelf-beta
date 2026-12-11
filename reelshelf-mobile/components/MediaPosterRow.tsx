@@ -46,6 +46,7 @@ function Item({ item, hrefBase = '' }: { item: PosterRowItem; hrefBase?: string 
         year={item.year}
         mediaType={item.mediaType}
         posterUrl={item.posterUrl}
+        mediaId={item.id}
         onPress={trigger}
       />
     </Animated.View>

@@ -10,6 +10,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { BadgeCelebrationProvider } from '@/contexts/BadgeCelebrationContext';
 import { NotificationsProvider } from '@/contexts/NotificationsContext';
 import { SettingsProvider } from '@/contexts/SettingsContext';
+import { ShelfPickerProvider } from '@/contexts/ShelfPickerContext';
 import { AppOpenBadgeSync } from '@/components/achievements/AppOpenBadgeSync';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -55,6 +56,7 @@ export default function RootLayout() {
                 <OnboardingGate />
                 <PushNotificationsSync />
                 <ThemeProvider value={RSTheme}>
+                 <ShelfPickerProvider>
                   <Stack>
                     <Stack.Screen name="(tabs)"          options={{ headerShown: false }} />
                     <Stack.Screen name="login"           options={{ headerShown: false, presentation: 'modal' }} />
@@ -87,6 +89,7 @@ export default function RootLayout() {
                   </Stack>
                   <OfflineBanner />
                   <StatusBar style="light" />
+                 </ShelfPickerProvider>
                 </ThemeProvider>
               </BadgeCelebrationProvider>
             </SettingsProvider>

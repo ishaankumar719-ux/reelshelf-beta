@@ -28,6 +28,7 @@ function Row({ label, items, onOpenDetail }: RowProps) {
             year={item.year}
             mediaType={item.mediaType as any}
             posterUrl={item.poster}
+            mediaId={item.routeId}
             onPress={() => onOpenDetail(item.routeId, item.title, item.poster, item.mediaType)}
           />
         )}

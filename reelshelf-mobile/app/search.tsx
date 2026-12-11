@@ -437,7 +437,7 @@ export default function SearchScreen() {
                     keyExtractor={(item, i) => getMediaKey('film', `${item.id}-${i}`)}
                     renderItem={({ item }) => (
                       <View>
-                        <PosterCard title={item.title} year={item.year} mediaType="film" posterUrl={resolveImageUrl(item.posterUrl)}
+                        <PosterCard title={item.title} year={item.year} mediaType="film" posterUrl={resolveImageUrl(item.posterUrl)} mediaId={item.id}
                           onPress={() => openMedia(item.id, item.title, item.posterUrl, 'film')} />
                         {typeof item.rating === 'number' && (
                           <View style={styles.ratingPill}><Text style={styles.ratingPillText}>{item.rating.toFixed(1)}</Text></View>
@@ -459,7 +459,7 @@ export default function SearchScreen() {
                     keyExtractor={(item, i) => getMediaKey('tv', `${item.id}-${i}`)}
                     renderItem={({ item }) => (
                       <View>
-                        <PosterCard title={item.title} year={item.year} mediaType="tv" posterUrl={resolveImageUrl(item.posterUrl)}
+                        <PosterCard title={item.title} year={item.year} mediaType="tv" posterUrl={resolveImageUrl(item.posterUrl)} mediaId={item.id}
                           onPress={() => openMedia(item.id, item.title, item.posterUrl, 'tv')} />
                         {typeof item.rating === 'number' && (
                           <View style={styles.ratingPill}><Text style={styles.ratingPillText}>{item.rating.toFixed(1)}</Text></View>
@@ -492,7 +492,7 @@ export default function SearchScreen() {
                     keyExtractor={(item, i) => getMediaKey('book', `${item.id}-${i}`)}
                     renderItem={({ item }) => (
                       <View style={styles.bookCard}>
-                        <PosterCard title={item.title} year={item.year} mediaType="book" posterUrl={resolveImageUrl(item.posterUrl)}
+                        <PosterCard title={item.title} year={item.year} mediaType="book" posterUrl={resolveImageUrl(item.posterUrl)} mediaId={item.id}
                           onPress={() => openMedia(item.id, item.title, item.posterUrl, 'book')} />
                         {item.author ? <Text style={styles.bookAuthor} numberOfLines={1}>{item.author}</Text> : null}
                       </View>

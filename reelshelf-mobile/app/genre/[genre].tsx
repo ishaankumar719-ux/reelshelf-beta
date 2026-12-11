@@ -115,6 +115,7 @@ export default function GenreDetailScreen() {
                       year={item.year}
                       mediaType="film"
                       posterUrl={resolveImageUrl(item.posterUrl)}
+                      mediaId={item.id}
                       onPress={() => openMediaDetail(item.id, item.title, item.posterUrl, 'film')}
                     />
                   )}
@@ -137,6 +138,7 @@ export default function GenreDetailScreen() {
                       year={item.year}
                       mediaType="tv"
                       posterUrl={resolveImageUrl(item.posterUrl)}
+                      mediaId={item.id}
                       onPress={() => openMediaDetail(item.id, item.title, item.posterUrl, 'tv')}
                     />
                   )}
@@ -159,6 +161,7 @@ export default function GenreDetailScreen() {
                       year={Number(book.year)}
                       mediaType="book"
                       posterUrl={null}
+                      mediaId={`book-${book.id}`}
                       onPress={() => openMediaDetail(`book-${book.id}`, book.title, null, 'book')}
                     />
                   )}

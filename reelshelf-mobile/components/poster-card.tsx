@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RS } from '@/constants/theme';
 import { usePressLift } from '@/hooks/usePressLift';
 import type { MediaType } from '@/data/seedHomeContent';
+import { canShelve, useShelfPicker } from '@/contexts/ShelfPickerContext';
 
 export interface PosterCardProps {
   title?:     string;
@@ -19,6 +20,8 @@ export interface PosterCardProps {
   /** 'sm' = standard carousel card; 'lg' = large featured card */
   size?:      'sm' | 'lg';
   onPress?:   () => void;
+  /** Route id (film-…, tv-…, book-…). When set, a long press opens Add to Shelf for this title. */
+  mediaId?:   string;
 }
 
 export function PosterCard({
@@ -30,7 +33,19 @@ export function PosterCard({
   height = RS.card.posterHeight,
   size   = 'sm',
   onPress,
+  mediaId,
 }: PosterCardProps = {}) {
+  const { openShelfPicker } = useShelfPicker();
+  const shelvable = canShelve(mediaId) && !!title && !!mediaType;
+  const addToShelf = () => {
+    if (!shelvable) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    openShelfPicker({
+      // some callers pass the database's 'movie'; the app's media type is 'film'
+      id: mediaId!, title: title!, posterUrl: posterUrl ?? null, mediaType: (mediaType as string) === 'movie' ? 'film' : mediaType!, year: year ?? 0,
+      genres: [], runtime: null, voteAverage: null, director: null,
+    });
+  };
   const badge   = mediaType ? RS.badge[mediaType] : null;
   const initial = title ? title[0].toUpperCase() : '';
 
@@ -51,8 +66,15 @@ export function PosterCard({
   return (
     <Pressable
       onPress={handlePress}
+      onLongPress={shelvable ? addToShelf : undefined}
+      delayLongPress={380}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
+      accessibilityRole="button"
+      accessibilityLabel={title ? `${title}${year ? `, ${year}` : ''}` : undefined}
+      accessibilityHint={shelvable ? 'Opens the title. Hold to add it to a shelf.' : undefined}
+      accessibilityActions={shelvable ? [{ name: 'longpress', label: 'Add to Shelf' }] : undefined}
+      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'longpress') addToShelf(); }}
     >
       {/* Outer: float shadow + scale transform (no overflow:hidden — iOS shadow requires this) */}
       <Animated.View style={[styles.outer, { width, height, borderRadius: RS.card.radius }, animStyle]}>

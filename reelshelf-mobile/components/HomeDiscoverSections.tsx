@@ -92,6 +92,7 @@ function SectionRow({
                 year={item.year}
                 mediaType={item.mediaType}
                 posterUrl={item.posterUrl}
+                mediaId={item.id}
                 onPress={() => openMedia(item)}
               />
               {item.badge ? <Text style={styles.badge}>{item.badge}</Text> : null}
