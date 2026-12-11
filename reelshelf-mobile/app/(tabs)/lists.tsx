@@ -140,7 +140,7 @@ export default function ListsScreen() {
               }}
             >
               <MaterialIcons name="add" size={16} color={RS.button.primaryText} />
-              <Text style={styles.newListLabel}>New List</Text>
+              <Text style={styles.newListLabel}>New Shelf</Text>
             </Pressable>
           )}
         </View>
@@ -151,7 +151,7 @@ export default function ListsScreen() {
           <Text style={[styles.tabLabel, activeTab === 'mine' && styles.tabLabelActive]}>My Shelves</Text>
         </Pressable>
         <Pressable style={[styles.tabPill, activeTab === 'saved' && styles.tabPillActive]} onPress={() => switchTab('saved')}>
-          <Text style={[styles.tabLabel, activeTab === 'saved' && styles.tabLabelActive]}>Saved Lists</Text>
+          <Text style={[styles.tabLabel, activeTab === 'saved' && styles.tabLabelActive]}>Saved Shelves</Text>
         </Pressable>
       </View>
 
@@ -176,14 +176,14 @@ export default function ListsScreen() {
         </View>
       ) : status === 'error' ? (
         <View style={styles.centered}>
-          <Text style={styles.emptyText}>Couldn&apos;t load your lists.</Text>
+          <Text style={styles.emptyText}>Couldn&apos;t load your saved shelves.</Text>
           <Pressable style={styles.emptyCta} onPress={load}>
             <Text style={styles.emptyCtaLabel}>Retry</Text>
           </Pressable>
         </View>
       ) : lists.length === 0 ? (
         <View style={styles.centered}>
-          <Text style={styles.emptyText}>Lists you save from other members will show up here.</Text>
+          <Text style={styles.emptyText}>Shelves you save from other members will show up here.</Text>
 
         </View>
       ) : (

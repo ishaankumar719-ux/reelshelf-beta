@@ -18,7 +18,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 const PLACEHOLDERS = [
   'Search films, shows & books…',
-  'Find people, lists & collections…',
+  'Find people, shelves & collections…',
 ] as const;
 
 const ROTATE_INTERVAL_MS = 2800;

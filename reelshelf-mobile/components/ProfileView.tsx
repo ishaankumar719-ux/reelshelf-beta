@@ -84,7 +84,7 @@ const ACTIVITY_VERB: Record<ActivityItem['kind'], string> = {
   rated:    'Rated',
   reviewed: 'Reviewed',
   shelved:  'Added to Shelf',
-  listed:   'Added to List',
+  listed:   'Added to Shelf',
 };
 
 /** Mirrors the toRouteId helper duplicated in every lib/supabase/*.ts file —
@@ -545,7 +545,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                 <View style={styles.statsStrip}>
                   {([
                     ['Movies', stats.moviesWatched], ['TV', stats.tvWatched], ['Books', stats.booksRead],
-                    ['Reviews', stats.reviews], ['Lists', stats.lists],
+                    ['Reviews', stats.reviews], ['Shelves', stats.lists],
                   ] as const).map(([label, value]) => (
                     <View key={getMediaKey('profile-stat', label)} style={styles.statTile}>
                       <Text style={styles.statValue}>{value}</Text>
@@ -704,7 +704,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                   {/* ── Lists preview — a taste of the full Lists tab ────────── */}
                   <View style={styles.overviewSubsection}>
                     <View style={styles.sectionHeaderRow}>
-                      <Text style={styles.subheading}>Lists</Text>
+                      <Text style={styles.subheading}>Shelves</Text>
                       {(lists?.length ?? 0) > 0 && (
                         <Pressable onPress={() => setActiveTab('lists')}>
                           <Text style={styles.editSmallLabel}>See All</Text>
@@ -712,7 +712,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                       )}
                     </View>
                     {(lists?.length ?? 0) === 0 ? (
-                      <Text style={styles.emptyInlineText}>No lists yet.</Text>
+                      <Text style={styles.emptyInlineText}>No shelves yet.</Text>
                     ) : (
                       lists!.slice(0, 2).map((l) => (
                         <Pressable key={getMediaKey('list', l.id)} style={styles.listCard} onPress={() => router.push(`/list/${l.id}`)}>
@@ -863,7 +863,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={styles.shelvesLinkLabel}>{isOwnProfile ? 'Open your shelves' : 'Browse shelves'}</Text>
-                    <Text style={styles.shelvesLinkSub}>Watchlist, shows, reading list and lists{isOwnProfile ? '' : ' they’ve made public'}</Text>
+                    <Text style={styles.shelvesLinkSub}>{isOwnProfile ? 'Films and shows to watch, your reading shelf and your own shelves' : 'Films and shows to watch, their reading shelf and the shelves they’ve made public'}</Text>
                   </View>
                   <Text style={styles.shelvesLinkChevron}>›</Text>
                 </Pressable>
@@ -874,7 +874,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                   <ActivityIndicator color={RS.colors.accent} />
                 ) : (lists?.length ?? 0) === 0 ? (
                   <View style={styles.listsEmptyWrap}>
-                    <Text style={styles.emptyInlineText}>No lists yet.</Text>
+                    <Text style={styles.emptyInlineText}>No shelves yet.</Text>
                     {isOwnProfile && (
                       <Pressable
                         style={styles.createListBtn}
@@ -883,7 +883,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                           setListEditorOpen(true);
                         }}
                       >
-                        <Text style={styles.createListLabel}>Create List</Text>
+                        <Text style={styles.createListLabel}>New Shelf</Text>
                       </Pressable>
                     )}
                   </View>

@@ -69,7 +69,7 @@ export default function ListDiscoverScreen() {
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8}>
           <MaterialIcons name="arrow-back" size={22} color={RS.colors.textPrimary} />
         </Pressable>
-        <Text style={styles.header}>Discover Lists</Text>
+        <Text style={styles.header}>Discover Shelves</Text>
         <View style={{ width: 22 }} />
       </View>
       <Text style={styles.subtitle}>Explore rankings, recommendations and collections from the ReelShelf community.</Text>
@@ -96,11 +96,11 @@ export default function ListDiscoverScreen() {
         </View>
       ) : status === 'error' ? (
         <View style={styles.centered}>
-          <Text style={styles.emptyText}>Couldn&apos;t load lists — check your connection.</Text>
+          <Text style={styles.emptyText}>Couldn&apos;t load shelves — check your connection.</Text>
         </View>
       ) : sorted.length === 0 ? (
         <View style={styles.centered}>
-          <Text style={styles.emptyText}>Nobody has created any public lists yet.</Text>
+          <Text style={styles.emptyText}>Nobody has made any public shelves yet.</Text>
         </View>
       ) : (
         <FlatList<DiscoveryListSummary>

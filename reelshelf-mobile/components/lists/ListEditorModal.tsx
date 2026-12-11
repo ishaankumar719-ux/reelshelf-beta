@@ -21,9 +21,9 @@ import type { ListEditFields, ListVisibility } from '@/lib/supabase/lists';
 import { getMediaKey } from '@/utils/listKeys';
 
 const VISIBILITY_OPTIONS: { value: ListVisibility; label: string; help: string }[] = [
-  { value: 'public',   label: 'Public',   help: "Public lists appear on your profile and can be viewed by others." },
-  { value: 'private',  label: 'Private',  help: "Private lists are only visible to you." },
-  { value: 'unlisted', label: 'Unlisted', help: "Unlisted lists won't appear on your profile or in Discover, but anyone with the direct link can view them." },
+  { value: 'public',   label: 'Public',   help: "Public shelves appear on your profile and can be viewed by others." },
+  { value: 'private',  label: 'Private',  help: "Private shelves are only visible to you." },
+  { value: 'unlisted', label: 'Unlisted', help: "Unlisted shelves won't appear on your profile or in Discover, but anyone with the direct link can view them." },
 ];
 
 interface ListEditorModalProps {
@@ -72,7 +72,7 @@ export function ListEditorModal({ visible, onClose, initial, onSave }: ListEdito
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save this list.');
+      setError(e instanceof Error ? e.message : 'Could not save this shelf.');
     } finally {
       setSaving(false);
     }
@@ -96,7 +96,7 @@ export function ListEditorModal({ visible, onClose, initial, onSave }: ListEdito
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
             >
-              <Text style={styles.headerTitle}>{isEditing ? 'Edit List' : 'New List'}</Text>
+              <Text style={styles.headerTitle}>{isEditing ? 'Edit Shelf' : 'New Shelf'}</Text>
 
               <View style={styles.field}>
                 <View style={styles.labelRow}>
@@ -123,7 +123,7 @@ export function ListEditorModal({ visible, onClose, initial, onSave }: ListEdito
                   style={[styles.input, styles.descInput]}
                   value={description}
                   onChangeText={setDescription}
-                  placeholder="What's this list about?"
+                  placeholder="What's this shelf about?"
                   placeholderTextColor={RS.colors.textMuted}
                   multiline
                 />
@@ -152,7 +152,7 @@ export function ListEditorModal({ visible, onClose, initial, onSave }: ListEdito
               </View>
 
               <View style={styles.field}>
-                <Text style={styles.label}>List Type</Text>
+                <Text style={styles.label}>Shelf Type</Text>
                 <View style={styles.segmentRow}>
                   {([{ v: true, label: 'Ranked' }, { v: false, label: 'Unranked' }] as const).map((opt) => {
                     const active = isRanked === opt.v;
@@ -171,7 +171,7 @@ export function ListEditorModal({ visible, onClose, initial, onSave }: ListEdito
                   })}
                 </View>
                 <Text style={styles.helpText}>
-                  {isRanked ? 'Ranked lists display numbered positions.' : 'Unranked lists are simple collections without ordering.'}
+                  {isRanked ? 'Ranked shelves show numbered positions.' : 'Unranked shelves are simple collections without ordering.'}
                 </Text>
               </View>
 
@@ -182,7 +182,7 @@ export function ListEditorModal({ visible, onClose, initial, onSave }: ListEdito
                   <Text style={styles.cancelLabel}>Cancel</Text>
                 </Pressable>
                 <Pressable style={[styles.saveBtn, saving && styles.saveBtnDisabled]} onPress={handleSave} disabled={saving}>
-                  {saving ? <ActivityIndicator color={RS.button.filledText} /> : <Text style={styles.saveLabel}>{isEditing ? 'Save Changes' : 'Create List'}</Text>}
+                  {saving ? <ActivityIndicator color={RS.button.filledText} /> : <Text style={styles.saveLabel}>{isEditing ? 'Save Changes' : 'Create Shelf'}</Text>}
                 </Pressable>
               </View>
             </ScrollView>

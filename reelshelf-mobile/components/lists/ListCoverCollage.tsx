@@ -15,7 +15,7 @@ interface ListCoverCollageProps {
 }
 
 // Matches the website's ListCoverCollage.tsx exactly (WEBSITE_LISTS_AUDIT.md
-// §1): 0 items → "Empty List" placeholder; 1 → full-bleed single cell; 2 →
+// §1): 0 items → "Empty Shelf" placeholder; 1 → full-bleed single cell; 2 →
 // 2-column split; 3-4 → 2x2 grid with a dark placeholder cell if the 4th is
 // missing. Cover art is always computed from item posters — never a stored
 // field — so this component takes raw poster items, not a cover URL.
@@ -28,7 +28,7 @@ export function ListCoverCollage({ items }: ListCoverCollageProps) {
       <View style={styles.empty}>
         <Text style={styles.emptyIcon}>🎬</Text>
         <View style={styles.emptyDivider} />
-        <Text style={styles.emptyLabel}>Empty List</Text>
+        <Text style={styles.emptyLabel}>Empty Shelf</Text>
       </View>
     );
   }

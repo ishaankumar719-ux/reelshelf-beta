@@ -39,7 +39,7 @@ const CATEGORY_CHIPS: { key: Category; label: string }[] = [
   { key: 'books',       label: 'Books' },
   { key: 'people',      label: 'People' },
   { key: 'collections', label: 'Collections' },
-  { key: 'lists',       label: 'Lists' },
+  { key: 'lists',       label: 'Shelves' },
   { key: 'users',       label: 'Users' },
 ];
 
@@ -546,7 +546,7 @@ export default function SearchScreen() {
 
               {(category === 'all' || category === 'lists') && lists.data.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>Lists</Text>
+                  <Text style={styles.sectionTitle}>Shelves</Text>
                   {lists.data.map((l, i) => (
                     <Pressable key={getMediaKey('list', `${l.id}-${i}`)} style={styles.listRow} onPress={() => router.push(`/list/${l.id}`)}>
                       <View style={styles.collageThumbOuter}>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 
 import { RatingModal } from '@/components/RatingModal';
+import { ShelfPickerSheet } from '@/components/ShelfPickerSheet';
 import { UniversalReviewComposer } from '@/components/UniversalReviewComposer';
 import { RS } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,6 +25,8 @@ import type { MediaType } from '@/data/seedHomeContent';
 import { BETA_LINE } from '@/lib/webUrl';
 import { canonicalBookId } from '@/lib/messaging/api';
 import { parseMediaRouteId } from '@/lib/tmdb';
+import { loadPickerShelves } from '@/lib/supabase/shelfPicker';
+import type { MediaMeta } from '@/lib/supabase/mediaActions';
 
 interface MediaPrimaryActionsProps {
   id:              string;
@@ -89,6 +92,25 @@ export function MediaPrimaryActions({
   const { user } = useAuth();
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [reviewComposerOpen, setReviewComposerOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [onOwnShelves, setOnOwnShelves] = useState(0);
+
+  const meta: MediaMeta = {
+    id, title, posterUrl, mediaType, year,
+    genres: genres ?? [], runtime: runtime ?? null, voteAverage: voteAverage ?? null, director: director ?? null,
+  };
+  // Whether the title is already on one of your own shelves, so the button can say so.
+  useEffect(() => {
+    if (!user) { setOnOwnShelves(0); return; }
+    let live = true;
+    loadPickerShelves(user.id, meta)
+      .then((s) => { if (live) setOnOwnShelves(s.filter((x) => x.itemId).length); })
+      .catch(() => {});
+    return () => { live = false; };
+    // re-check only when the title or account changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, id]);
+  const onCountChange = useCallback((n: number) => setOnOwnShelves(n), []);
 
   const haptic = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
@@ -101,7 +123,7 @@ export function MediaPrimaryActions({
     return false;
   };
 
-  const toggleShelf = () => { if (!requireAuth()) return; haptic(); onToggleShelf(); };
+  const openShelfPicker = () => { if (!requireAuth()) return; haptic(); setPickerOpen(true); };
   const toggleWatched = () => { if (!requireAuth()) return; haptic(); onToggleWatched(); };
 
   const openRateModal = () => { if (!requireAuth()) return; haptic(); setRateModalOpen(true); };
@@ -115,12 +137,6 @@ export function MediaPrimaryActions({
     if (!requireAuth()) return;
     haptic();
     setReviewComposerOpen(true);
-  };
-
-  const addToList = () => {
-    haptic();
-    // Lists tab is still a placeholder — nothing real to add to yet.
-    console.log('[Movie Detail] Add to List pressed — no-op (Lists is a placeholder)');
   };
 
   const shareViaSystem = () => {
@@ -175,10 +191,10 @@ export function MediaPrimaryActions({
         contentContainerStyle={styles.row}
       >
         <ActionPill
-          icon={inShelf ? 'bookmark' : 'bookmark-border'}
-          label={inShelf ? 'In Your Shelf' : 'Add to Shelf'}
-          active={inShelf}
-          onPress={toggleShelf}
+          icon="shelves"
+          label={inShelf || onOwnShelves > 0 ? 'On Your Shelf' : 'Add to Shelf'}
+          active={inShelf || onOwnShelves > 0}
+          onPress={openShelfPicker}
         />
         <ActionPill
           icon={watched ? 'check-circle' : 'check-circle-outline'}
@@ -198,11 +214,22 @@ export function MediaPrimaryActions({
           active={review.length > 0}
           onPress={openReviewComposer}
         />
-        <ActionPill icon="playlist-add" label="Add to List" onPress={addToList} />
         <ActionPill icon="ios-share" label="Share" onPress={share} />
       </ScrollView>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+      {user ? (
+        <ShelfPickerSheet
+          visible={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          userId={user.id}
+          meta={meta}
+          inDefaultShelf={inShelf}
+          onToggleDefaultShelf={onToggleShelf}
+          onCountChange={onCountChange}
+        />
+      ) : null}
 
       <RatingModal
         visible={rateModalOpen}

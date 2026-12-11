@@ -40,7 +40,7 @@ const TYPE_CONFIG: Record<ActivityType, { label: string; verb: string; dotColor:
   added_favourite:     { label: 'Favourite', verb: 'favourited',         dotColor: 'rgba(255,90,90,0.85)' },
   rushmore:            { label: 'Rushmore',  verb: 'updated',            dotColor: 'rgba(255,150,80,0.85)' },
   challenge_completed: { label: 'Challenge', verb: 'completed',          dotColor: 'rgba(255,215,0,0.85)' },
-  list_created:        { label: 'List',      verb: 'created a list',     dotColor: 'rgba(99,102,241,0.85)' },
+  list_created:        { label: 'Shelf',     verb: 'created a shelf',     dotColor: 'rgba(99,102,241,0.85)' },
 };
 
 // Inverse of mediaActions.toDbMediaId/toDbMediaType (lib/supabase/diary.ts's
@@ -431,7 +431,7 @@ export function ActivityCard({ event, initialLikeCount = 0, initialCommentCount 
         ) : isListCreated ? (
           <Pressable style={styles.posterShell} onPress={openList}>
             <View style={[StyleSheet.absoluteFill, styles.posterFallback]}>
-              <MaterialIcons name="format-list-bulleted" size={20} color={RS.colors.textMuted} />
+              <MaterialIcons name="shelves" size={20} color={RS.colors.textMuted} />
             </View>
           </Pressable>
         ) : (

@@ -46,7 +46,7 @@ const ROW_HEIGHT = 78; // fixed row height (incl. vertical padding) — required
 // (the site's /lists/[id] page) is appended only once EXPO_PUBLIC_WEB_URL is set.
 function buildListShareMessage(list: ListDetail, items: ListDetailItem[], url: string | null): string {
   const curator = list.ownerUsername || list.ownerName;
-  const header = curator ? `${list.title}, a list by ${curator} on ReelShelf` : `${list.title}, a list on ReelShelf`;
+  const header = curator ? `${list.title}, a shelf by ${curator} on ReelShelf` : `${list.title}, a shelf on ReelShelf`;
   const lines = items.map((item, idx) => `${list.isRanked ? item.rankOrder : idx + 1}. ${item.title}${item.year ? ` (${item.year})` : ''}`);
   return [
     header,
@@ -158,7 +158,7 @@ function DraggableRow({
         </View>
       </Pressable>
       {canRemove && (
-        <Pressable style={styles.removeBtn} onPress={onRemove} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${item.title} from list`}>
+        <Pressable style={styles.removeBtn} onPress={onRemove} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${item.title} from shelf`}>
           <MaterialIcons name="close" size={16} color={RS.colors.textMuted} />
         </Pressable>
       )}
@@ -277,7 +277,7 @@ export default function ListDetailScreen() {
 
   const handleDelete = () => {
     if (!list) return;
-    Alert.alert('Delete list?', 'This cannot be undone.', [
+    Alert.alert('Delete shelf?', 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive', onPress: async () => {
@@ -285,7 +285,7 @@ export default function ListDetailScreen() {
             await deleteList(list.id);
             router.back();
           } catch {
-            Alert.alert('Could not delete this list', 'Please try again.');
+            Alert.alert('Could not delete this shelf', 'Please try again.');
           }
         },
       },
@@ -365,7 +365,7 @@ export default function ListDetailScreen() {
           <MaterialIcons name="arrow-back" size={22} color={RS.colors.textPrimary} />
         </Pressable>
         <View style={styles.centered}>
-          <Text style={styles.emptyText}>{status === 'not_found' ? "This list isn't available." : "Couldn't load this list."}</Text>
+          <Text style={styles.emptyText}>{status === 'not_found' ? "This shelf isn't available." : "Couldn't load this shelf."}</Text>
         </View>
       </SafeAreaView>
     );
@@ -373,7 +373,7 @@ export default function ListDetailScreen() {
 
   const heroPoster = items[0]?.posterUrl ?? null;
   const canReorder = isOwner && list.isRanked;
-  const listTypeLabel = list.isRanked ? 'Ranked List' : 'Unranked List';
+  const listTypeLabel = list.isRanked ? 'Ranked Shelf' : 'Unranked Shelf';
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
@@ -447,7 +447,7 @@ export default function ListDetailScreen() {
               <View style={styles.ownerCounts}>
                 <Text style={styles.ownerCountText}>♡ {list.likeCount}</Text>
                 <Text style={styles.ownerCountText}>🔖 {list.saveCount}</Text>
-                <Text style={styles.ownerCountHint}>· your list</Text>
+                <Text style={styles.ownerCountHint}>· your shelf</Text>
               </View>
             ) : (
               <>
@@ -489,8 +489,8 @@ export default function ListDetailScreen() {
           {/* ── Items ─────────────────────────────────────────────────────── */}
           {items.length === 0 ? (
             <View style={styles.emptyWrap}>
-              <Text style={styles.emptyTitle}>This list is empty.</Text>
-              <Text style={styles.emptySubtitle}>Add your favourite films, series, or books to build this list.</Text>
+              <Text style={styles.emptyTitle}>This shelf is empty.</Text>
+              <Text style={styles.emptySubtitle}>Add your favourite films, series or books to fill this shelf.</Text>
               {isOwner && (
                 <Pressable style={styles.emptyCta} onPress={() => setAddItemsOpen(true)}>
                   <Text style={styles.emptyCtaLabel}>Add your first item</Text>

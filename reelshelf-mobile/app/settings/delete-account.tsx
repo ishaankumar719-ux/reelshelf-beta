@@ -27,7 +27,7 @@ const WHAT_GETS_DELETED = [
   'Every diary entry, rating, and review you’ve written — plus their comments, likes, and reactions',
   'Any photos or GIFs attached to your diary entries',
   'Your Mount Rushmore picks',
-  'Every list you’ve created, plus lists you’ve liked or saved',
+  'Every shelf you’ve created, plus shelves you’ve liked or saved',
   'Your followers and everyone you follow',
   'Notifications — both ones sent to you, and ones your own activity generated for others',
   'Comments and reactions you’ve left on other people’s reviews',
