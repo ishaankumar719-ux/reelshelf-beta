@@ -71,7 +71,7 @@ function fmtRequirement(type: string, value: number): string {
     cinema_count:    (n) => `Log ${n} cinema visit${n > 1 ? "s" : ""}`,
     badge_count:     (n) => `Earn ${n} badge${n > 1 ? "s" : ""}`,
     follower_count:  (n) => `Gain ${n} follower${n > 1 ? "s" : ""}`,
-    list_count:      (n) => `Create ${n} list${n > 1 ? "s" : ""}`,
+    list_count:      (n) => `Create ${n} ${n > 1 ? "shelves" : "shelf"}`,
   }
   return (map[type] ?? ((n: number) => `${type.replace(/_/g, " ")} × ${n}`))(value)
 }

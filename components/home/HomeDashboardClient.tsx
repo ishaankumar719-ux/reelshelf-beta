@@ -1460,7 +1460,7 @@ export default function HomeDashboardClient({
       {recentLists.length > 0 && (
         <Section
           eyebrow="Community"
-          title="Recent lists"
+          title="Recent shelves"
           fadeIn
           action={
             <Link href="/lists" style={{ color: "rgba(255,255,255,0.3)", textDecoration: "none", fontSize: 10, fontFamily: SANS, border: "0.5px solid rgba(255,255,255,0.1)", borderRadius: 999, padding: "3px 10px" }}>

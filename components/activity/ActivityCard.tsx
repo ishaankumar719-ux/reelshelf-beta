@@ -131,12 +131,12 @@ const TYPE_CONFIG: Record<ActivityType, TypeConfig> = {
     verb: "completed",
   },
   list_created: {
-    label: "List",
+    label: "Shelf",
     dotColor: "rgba(99,102,241,0.85)",
     badgeColor: "rgba(160,163,255,0.9)",
     badgeBg: "rgba(99,102,241,0.09)",
     badgeBorder: "rgba(99,102,241,0.24)",
-    verb: "created a list",
+    verb: "created a shelf",
   },
 }
 

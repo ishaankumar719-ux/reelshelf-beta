@@ -13,7 +13,7 @@ const desktopLinks = [
   { href: "/series", label: "Series" },
   { href: "/books", label: "Books" },
   { href: "/diary", label: "Diary" },
-  { href: "/watchlist", label: "Watchlist" },
+  { href: "/shelves", label: "Shelves" },
   { href: "/daily-reel", label: "Daily Reel" },
 ] as const
 
@@ -37,10 +37,13 @@ function DiaryIcon({ active }: { active: boolean }) {
   )
 }
 
-function WatchlistIcon({ active }: { active: boolean }) {
+function ShelvesIcon({ active }: { active: boolean }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.5L6 21V4.5Z" />
+      <path d="M3 20.5h18" />
+      <path d="M5 20.5V6.5h3v14" />
+      <path d="M9.5 20.5V4h3v16.5" />
+      <path d="m14.5 8.2 2.9-.8 3.3 12.4-2.9.8z" />
     </svg>
   )
 }
@@ -86,7 +89,7 @@ function SearchIcon() {
 const mobileNavItems = [
   { href: "/", label: "Home", Icon: HomeIcon, exact: true },
   { href: "/diary", label: "Diary", Icon: DiaryIcon, exact: false },
-  { href: "/watchlist", label: "Watchlist", Icon: WatchlistIcon, exact: false },
+  { href: "/shelves", label: "Shelves", Icon: ShelvesIcon, exact: false },
   { href: "/daily-reel", label: "Reel", Icon: DailyReelIcon, exact: false },
 ] as const
 

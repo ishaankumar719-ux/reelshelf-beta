@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import CastSection, { type CastMember } from "../../../components/detail/CastSection";
 import ShareButton from "../../../components/detail/ShareButton";
+import AddToShelfButton from "../../../components/AddToShelfButton";
 import { createClient as createSupabaseClient } from "../../../lib/supabase/client";
 import { useDiaryLog } from "../../../hooks/useDiaryLog";
 import MediaReviewsSection from "../../../components/reviews/MediaReviewsSection";
@@ -485,29 +486,18 @@ export default function FilmDetailClient({
                     <span>Log this</span>
                   </button>
 
-                  {/* Watchlist */}
-                  <button
-                    type="button"
-                    className="rs-btn-press"
-                    onClick={() => void toggleWatchlist()}
-                    style={{
-                      padding: "10px 20px",
-                      borderRadius: 10,
-                      fontSize: 13,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      cursor: "pointer",
-                      fontWeight: 600,
-                      fontFamily: SANS,
-                      ...(isWatchlisted
-                        ? { background: "rgba(255,255,255,0.15)", border: "0.5px solid rgba(255,255,255,0.4)", color: "rgba(255,255,255,0.9)" }
-                        : { background: "rgba(255,255,255,0.08)", border: "0.5px solid rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.82)" }),
+                  {/* Add to Shelf: Films to watch, plus your own shelves */}
+                  <AddToShelfButton
+                    media={{
+                      mediaType: "movie",
+                      mediaId: String(film.id),
+                      title: film.title,
+                      posterUrl: posterUrl ?? null,
+                      year: film.release_date?.slice(0, 4) || null,
                     }}
-                  >
-                    <span>{isWatchlisted ? "🔖" : "⌑"}</span>
-                    <span>{isWatchlisted ? "Watchlisted" : "Watchlist"}</span>
-                  </button>
+                    defaultShelf={{ on: isWatchlisted, toggle: toggleWatchlist }}
+                    style={{ padding: "10px 20px", borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: SANS }}
+                  />
 
                   {/* Favourite — active only if diary entry exists */}
                   <button

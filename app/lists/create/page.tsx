@@ -126,7 +126,7 @@ export default function CreateListPage() {
     return (
       <div style={{ maxWidth: 560, margin: "0 auto", padding: "80px 16px", textAlign: "center", fontFamily: FONT }}>
         <p style={{ fontSize: 15, color: "rgba(255,255,255,0.45)", marginBottom: 20 }}>
-          Sign in required to create lists.
+          Sign in required to create shelves.
         </p>
         <Link
           href="/login"
@@ -207,7 +207,7 @@ export default function CreateListPage() {
 
       router.push(`/lists/${newList!.id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create list. Please try again.")
+      setError(err instanceof Error ? err.message : "Failed to create shelf. Please try again.")
     } finally {
       setSaving(false)
     }
@@ -245,7 +245,7 @@ export default function CreateListPage() {
           lineHeight: 1.15,
         }}
       >
-        New List
+        New Shelf
       </h1>
 
       <form onSubmit={(e) => void handleSubmit(e)}>
@@ -331,7 +331,7 @@ export default function CreateListPage() {
               id="list-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What's this list about?"
+              placeholder="What's this shelf about?"
               rows={3}
               style={{
                 width: "100%",
@@ -371,9 +371,9 @@ export default function CreateListPage() {
               onChange={setVisibility}
             />
             <p style={{ margin: 0, fontSize: 12, color: "rgba(255,255,255,0.28)", lineHeight: 1.55 }}>
-              {visibility === "public" && "Public lists appear on your profile and can be viewed by others."}
-              {visibility === "private" && "Private lists are only visible to you."}
-              {visibility === "unlisted" && "Unlisted lists won't appear on your profile or in Discover, but anyone with the direct link can view them."}
+              {visibility === "public" && "Public shelves appear on your profile and can be viewed by others."}
+              {visibility === "private" && "Private shelves are only visible to you."}
+              {visibility === "unlisted" && "Unlisted shelves won't appear on your profile or in Discover, but anyone with the direct link can view them."}
             </p>
           </div>
 
@@ -388,7 +388,7 @@ export default function CreateListPage() {
                 color: "rgba(255,255,255,0.32)",
               }}
             >
-              List Type
+              Shelf Type
             </span>
             <SegmentedControl
               labelA="Ranked"
@@ -398,8 +398,8 @@ export default function CreateListPage() {
             />
             <p style={{ margin: 0, fontSize: 12, color: "rgba(255,255,255,0.28)", lineHeight: 1.55 }}>
               {isRanked
-                ? "Ranked lists display numbered positions."
-                : "Unranked lists are simple collections without ordering."}
+                ? "Ranked shelves show numbered positions."
+                : "Unranked shelves are simple collections without ordering."}
             </p>
           </div>
 
@@ -443,7 +443,7 @@ export default function CreateListPage() {
                 transition: "background 0.15s, color 0.15s",
               }}
             >
-              {saving ? "Creating…" : "Create list"}
+              {saving ? "Creating…" : "Create shelf"}
             </button>
             <Link
               href="/profile"

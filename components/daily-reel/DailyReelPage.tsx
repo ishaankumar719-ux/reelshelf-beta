@@ -637,7 +637,7 @@ function HiddenGemSection({ gem }: { gem: HiddenGem }) {
               disabled={saved}
               onClick={() => void handleSave()}
             >
-              {saved ? "Saved ✓" : "Add to Watchlist"}
+              {saved ? "On your shelf ✓" : "Add to Shelf"}
             </button>
           </div>
         </div>

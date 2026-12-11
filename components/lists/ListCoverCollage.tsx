@@ -24,7 +24,7 @@ export default function ListCoverCollage({ items, className = "" }: ListCoverCol
         <span className="text-3xl opacity-30" aria-hidden="true">🎬</span>
         <div className="w-8 h-px bg-zinc-800" />
         <span className="text-[9px] text-zinc-600 uppercase tracking-widest font-semibold">
-          Empty List
+          Empty Shelf
         </span>
       </div>
     )

@@ -84,7 +84,7 @@ export default async function UserListsSection({
             }}
             onMouseEnter={undefined}
           >
-            + New List
+            + New Shelf
           </Link>
         )}
         </div>
@@ -113,7 +113,7 @@ export default async function UserListsSection({
             You haven&apos;t created any lists yet.
             <br />
             <span style={{ color: "rgba(255,255,255,0.28)", fontSize: 13 }}>
-              Create your first list to rank your favourite media.
+              Create your first shelf to collect and rank your favourite films, shows and books.
             </span>
           </p>
 
@@ -135,7 +135,7 @@ export default async function UserListsSection({
               fontFamily: FONT,
             }}
           >
-            Create your first list
+            Create your first shelf
           </Link>
         </div>
       )}

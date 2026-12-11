@@ -71,7 +71,7 @@ function getTimelineActionLabel(event: ActivityEvent): string {
     case "watched_episode": return event.media_type === "book" ? "Started reading" : "Started watching"
     case "watchlisted": return "Watchlisted"
     case "added_favourite": return "Marked favourite"
-    case "list_created": return "Created a list"
+    case "list_created": return "Created a shelf"
     case "rushmore": return "Updated Favourite Four"
     case "challenge_completed": return "Completed a challenge"
     default: return "Logged"
@@ -1326,7 +1326,7 @@ export default function ProfileShowcase({
     { label: "Films",      value: profile.stats.films,        href: `/u/${u}/films` },
     { label: "TV",         value: profile.stats.series,       href: `/u/${u}/series` },
     { label: "Books",      value: profile.stats.books,        href: null as string | null },
-    { label: "Lists",      value: profile.stats.lists,        href: null as string | null },
+    { label: "Shelves",    value: profile.stats.lists,        href: null as string | null },
     { label: "Watchlist",  value: profile.stats.watchlist,    href: `/u/${u}/watchlist` },
     { label: "Reviews",    value: profile.stats.reviews,      href: `/u/${u}/reviews` },
     { label: "Followers",  value: profile.stats.followers,    href: `/u/${u}/followers` },

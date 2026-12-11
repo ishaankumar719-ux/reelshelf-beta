@@ -169,7 +169,7 @@ export default function MediaSearchModal({
     if (!error) { onClose(); return }
 
     if (error.code === "23505") {
-      alert("This item is already in the list.")
+      alert("This title is already on the shelf.")
     }
   }
 

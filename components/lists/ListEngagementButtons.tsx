@@ -137,7 +137,7 @@ export default function ListEngagementButtons({
           🔖 {saveCount}
         </span>
         {!compact && (
-          <span className="text-[10px] text-zinc-700 select-none">· your list</span>
+          <span className="text-[10px] text-zinc-700 select-none">· your shelf</span>
         )}
       </div>
     )
@@ -148,7 +148,7 @@ export default function ListEngagementButtons({
       <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-label={isLiked ? "Unlike this list" : "Like this list"}
+          aria-label={isLiked ? "Unlike this shelf" : "Like this shelf"}
           disabled={isLikeLoading}
           onClick={() => void handleLike()}
           className={[
@@ -163,7 +163,7 @@ export default function ListEngagementButtons({
         </button>
         <button
           type="button"
-          aria-label={isSaved ? "Unsave this list" : "Save this list"}
+          aria-label={isSaved ? "Unsave this shelf" : "Save this shelf"}
           disabled={isSaveLoading}
           onClick={() => void handleSave()}
           className={[
@@ -186,7 +186,7 @@ export default function ListEngagementButtons({
       <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-label={isLiked ? "Unlike this list" : "Like this list"}
+          aria-label={isLiked ? "Unlike this shelf" : "Like this shelf"}
           disabled={isLikeLoading}
           onClick={() => void handleLike()}
           className={[
@@ -202,7 +202,7 @@ export default function ListEngagementButtons({
         </button>
         <button
           type="button"
-          aria-label={isSaved ? "Unsave this list" : "Save this list"}
+          aria-label={isSaved ? "Unsave this shelf" : "Save this shelf"}
           disabled={isSaveLoading}
           onClick={() => void handleSave()}
           className={[

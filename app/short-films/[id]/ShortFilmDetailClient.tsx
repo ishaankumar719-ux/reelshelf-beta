@@ -5,6 +5,7 @@ import { createClient as createSupabaseClient } from "../../../lib/supabase/clie
 import { useDiaryLog } from "../../../hooks/useDiaryLog";
 import MediaReviewsSection from "../../../components/reviews/MediaReviewsSection";
 import type { ShortFilm } from "./page";
+import { ShelfIcon } from "../../../components/AddToShelfButton";
 
 // Role display order — unknown roles sort alphabetically after these
 const ROLE_ORDER = [
@@ -581,8 +582,8 @@ export default function ShortFilmDetailClient({
                   }
             }
           >
-            <span>{isWatchlisted ? "🔖" : "⌑"}</span>
-            <span>{isWatchlisted ? "Watchlisted" : "Watchlist"}</span>
+            <ShelfIcon />
+            <span>{isWatchlisted ? "On your shelf" : "Add to Shelf"}</span>
           </ActionButton>
         </div>
 

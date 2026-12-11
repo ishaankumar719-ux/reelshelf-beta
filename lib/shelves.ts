@@ -37,7 +37,7 @@ export type Shelf = {
 export const SYSTEM_SHELVES: { id: SystemShelf; title: string; listType: string }[] = [
   { id: "film", title: "Films to watch", listType: "watchlist" },
   { id: "tv", title: "Shows to watch", listType: "watchlist" },
-  { id: "reading", title: "Reading list", listType: "reading_shelf" },
+  { id: "reading", title: "Reading shelf", listType: "reading_shelf" },
 ];
 
 type SavedRow = {

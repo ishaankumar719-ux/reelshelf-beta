@@ -77,7 +77,7 @@ export default function ListItemsEditor({
 
   async function handleDelete() {
     if (!client) return
-    if (!window.confirm("Delete this list? This cannot be undone.")) return
+    if (!window.confirm("Delete this shelf? This cannot be undone.")) return
     setDeleting(true)
     await deleteList(client, listId)
     router.push("/profile")
@@ -173,7 +173,7 @@ export default function ListItemsEditor({
               color: "rgba(255,255,255,0.32)",
             }}
           >
-            List settings
+            Shelf settings
           </span>
           <div style={{ flex: 1, height: "0.5px", background: "rgba(255,255,255,0.07)" }} />
         </div>
@@ -185,7 +185,7 @@ export default function ListItemsEditor({
             value={meta.title}
             onChange={(e) => patchMeta({ title: e.target.value })}
             maxLength={100}
-            placeholder="List title"
+            placeholder="Shelf title"
             style={{
               width: "100%",
               background: "rgba(255,255,255,0.04)",
@@ -495,7 +495,7 @@ export default function ListItemsEditor({
             transition: "all 0.15s",
           }}
         >
-          {deleting ? "Deleting…" : "Delete list"}
+          {deleting ? "Deleting…" : "Delete shelf"}
         </button>
       </div>
     </div>

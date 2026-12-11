@@ -4,10 +4,14 @@ import { useEffect, useState } from "react";
 import {
   addToWatchlist,
   isInWatchlist,
+  removeFromWatchlistByMedia,
   subscribeToWatchlist,
 } from "../lib/watchlist";
 import type { MediaType } from "../lib/media";
+import AddToShelfButton, { toShelfMediaId } from "./AddToShelfButton";
 
+// Kept under its old name so existing pages need no change: it is now the "Add to Shelf" button,
+// with the watchlist (Films/Shows to watch, Reading shelf) as the default shelf.
 type AddToWatchlistButtonProps = {
   movie: {
     id: string;
@@ -25,54 +29,36 @@ type AddToWatchlistButtonProps = {
 export default function AddToWatchlistButton({
   movie,
 }: AddToWatchlistButtonProps) {
+  const mediaType = movie.mediaType || "movie";
   const [added, setAdded] = useState(false);
-  const isBook = (movie.mediaType || "movie") === "book";
 
   useEffect(() => {
-    setAdded(isInWatchlist(movie.id, movie.mediaType || "movie"));
-  }, [movie.id, movie.mediaType]);
+    setAdded(isInWatchlist(movie.id, mediaType));
+    return subscribeToWatchlist(() => setAdded(isInWatchlist(movie.id, mediaType)));
+  }, [movie.id, mediaType]);
 
-  useEffect(() => {
-    return subscribeToWatchlist(() => {
-      setAdded(isInWatchlist(movie.id, movie.mediaType || "movie"));
-    });
-  }, [movie.id, movie.mediaType]);
-
-  function handleAdd() {
-    addToWatchlist({
-      ...movie,
-      mediaType: movie.mediaType || "movie",
-    });
-    setAdded(true);
+  function toggle() {
+    if (added) {
+      removeFromWatchlistByMedia(movie.id, mediaType);
+      setAdded(false);
+    } else {
+      addToWatchlist({ ...movie, mediaType });
+      setAdded(true);
+    }
   }
 
+  if (mediaType === "short_film") return null;
   return (
-    <button
-      type="button"
-      onClick={handleAdd}
-      disabled={added}
-      className="rs-btn-press"
-      style={{
-        background: added ? "rgba(255,255,255,0.1)" : "transparent",
-        color: "white",
-        border: added
-          ? "1px solid rgba(255,255,255,0.2)"
-          : "1px solid rgba(255,255,255,0.14)",
-        borderRadius: 999,
-        padding: "12px 18px",
-        fontSize: 14,
-        cursor: added ? "default" : "pointer",
-        fontFamily: '"Helvetica Now Display","Helvetica Neue",Helvetica,Arial,sans-serif',
-        transition: "background 0.2s ease, border-color 0.2s ease",
+    <AddToShelfButton
+      media={{
+        mediaType,
+        mediaId: toShelfMediaId(movie.id),
+        title: movie.title,
+        posterUrl: movie.poster ?? null,
+        year: movie.year > 0 ? String(movie.year) : null,
+        author: mediaType === "book" ? movie.director ?? null : null,
       }}
-    >
-      {added
-        ? isBook
-          ? "In Reading Shelf"
-          : "In Watchlist"
-        : isBook
-          ? "Add to Reading Shelf"
-          : "Add to Watchlist"}
-    </button>
+      defaultShelf={{ on: added, toggle }}
+    />
   );
 }

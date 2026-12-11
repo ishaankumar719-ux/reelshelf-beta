@@ -679,7 +679,7 @@ export default function Header() {
                   fontFamily: '"Helvetica Now Display","Helvetica Neue",Helvetica,Arial,sans-serif',
                 }}
               >
-                Lists
+                Discover Shelves
               </Link>
 
               <Link
@@ -1071,7 +1071,7 @@ export default function Header() {
                     fontFamily: '"Helvetica Now Display","Helvetica Neue",Helvetica,Arial,sans-serif',
                   }}
                 >
-                  Sign in to sync your diary, saved lists, and social activity.
+                  Sign in to sync your diary, saved shelves and social activity.
                 </p>
                 <Link
                   href="/auth"

@@ -387,7 +387,7 @@ export default function DailyPickCard() {
                 Log It
               </button>
 
-              {/* Add to Watchlist */}
+              {/* Add to Shelf (Films/Shows to watch, Reading shelf) */}
               <button
                 type="button"
                 onClick={() => void handleAddToWatchlist()}
@@ -409,7 +409,7 @@ export default function DailyPickCard() {
                   transition: "all 0.15s ease",
                 }}
               >
-                {watchlistDone ? "Added ✓" : "Add to Watchlist"}
+                {watchlistDone ? "On your shelf ✓" : "Add to Shelf"}
               </button>
 
               {/* Surprise Me / reroll */}

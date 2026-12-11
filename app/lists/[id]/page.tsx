@@ -304,7 +304,7 @@ export default function ListDetailPage() {
 
   async function deleteList() {
     if (!list) return
-    if (!window.confirm("Delete this list permanently?")) return
+    if (!window.confirm("Delete this shelf permanently?")) return
     const supabase = createClient()
     if (!supabase) return
     const { error } = await supabase.from("user_lists").delete().eq("id", list.id)
@@ -354,7 +354,7 @@ export default function ListDetailPage() {
   async function handleShare() {
     const url = window.location.href
     if (typeof navigator.share === "function") {
-      try { await navigator.share({ title: list?.title ?? "ReelShelf List", url }) } catch { /* dismissed */ }
+      try { await navigator.share({ title: list?.title ?? "ReelShelf Shelf", url }) } catch { /* dismissed */ }
     } else {
       try {
         await navigator.clipboard.writeText(url)
@@ -463,7 +463,7 @@ export default function ListDetailPage() {
   if (notFound || !list) {
     return (
       <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-4">
-        <p className="text-zinc-500 text-sm">This list doesn&apos;t exist or is private.</p>
+        <p className="text-zinc-500 text-sm">This shelf doesn&apos;t exist or is private.</p>
         <Link href="/profile" className="text-xs text-zinc-600 underline underline-offset-4">Go back</Link>
       </div>
     )
@@ -582,7 +582,7 @@ export default function ListDetailPage() {
                 padding: "3px 9px",
               }}
             >
-              {list.is_ranked ? "Ranked List" : "Collection"}
+              {list.is_ranked ? "Ranked Shelf" : "Collection"}
             </span>
 
             {list.visibility === "private" && (
@@ -836,7 +836,7 @@ export default function ListDetailPage() {
               }}
               className="hover:border-red-900/50 hover:text-red-400 hover:bg-red-950/20"
             >
-              Delete list
+              Delete shelf
             </button>
           </div>
         )}
@@ -853,7 +853,7 @@ export default function ListDetailPage() {
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               maxLength={100}
-              placeholder="List title"
+              placeholder="Shelf title"
               className="w-full bg-zinc-900 border border-zinc-800 focus:border-zinc-700 p-2.5 rounded-lg text-white text-sm outline-none transition-colors mb-3"
             />
             <textarea
@@ -902,7 +902,7 @@ export default function ListDetailPage() {
             }}
           >
             <p style={{ fontSize: "var(--rs-text-body)", color: "rgba(255,255,255,0.4)", fontWeight: 500, margin: "0 0 8px" }}>
-              This list is empty.
+              This shelf is empty.
             </p>
             <p style={{ fontSize: "var(--rs-text-caption)", color: "rgba(255,255,255,0.22)", margin: "0 0 20px", lineHeight: 1.6 }}>
               Add your favourite films, series, or books to build this collection.

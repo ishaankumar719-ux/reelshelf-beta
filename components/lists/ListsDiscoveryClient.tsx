@@ -97,7 +97,7 @@ export default function ListsDiscoveryClient({
             lineHeight: 1.1,
           }}
         >
-          Discover Lists
+          Discover Shelves
         </h1>
         <p
           style={{
@@ -147,7 +147,7 @@ export default function ListsDiscoveryClient({
           }}
         >
           <p style={{ margin: "0 0 20px", fontSize: 14, color: "rgba(255,255,255,0.38)", lineHeight: 1.65 }}>
-            Nobody has created any public lists yet.
+            Nobody has made any public shelves yet.
           </p>
           <Link
             href="/lists/create"
@@ -166,7 +166,7 @@ export default function ListsDiscoveryClient({
               fontFamily: FONT,
             }}
           >
-            Create First List
+            Create Your First Shelf
           </Link>
         </div>
       )}
