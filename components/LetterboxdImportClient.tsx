@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { importDiaryEntries } from "../lib/diary";
+import { linkLetterboxdEntriesToTmdb } from "../lib/letterboxdTmdbMatch";
 import {
   parseLetterboxdCsv,
   type LetterboxdImportPreviewItem,
@@ -100,9 +101,10 @@ export default function LetterboxdImportClient() {
     setError(null);
 
     try {
-      const nextSummary = await importDiaryEntries(
+      const linked = await linkLetterboxdEntriesToTmdb(
         previewItems.map((item) => item.diaryEntry)
       );
+      const nextSummary = await importDiaryEntries(linked);
       setSummary(nextSummary);
     } catch (nextError) {
       setError(

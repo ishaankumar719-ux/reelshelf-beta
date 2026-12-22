@@ -3,6 +3,7 @@
 import { isSupabaseConfigured } from "@/lib/supabase/config"
 import { createClient as createSupabaseClient } from "@/lib/supabase/client"
 import type { DiaryMovie } from "@/lib/diary"
+import { linkLetterboxdEntriesToTmdb } from "@/lib/letterboxdTmdbMatch"
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -65,7 +66,7 @@ type ImportRow = {
   saved_at:         string
   genres:           string[]
   // Nullable enrichment — send null explicitly so the row is valid
-  poster:           null
+  poster:           string | null
   creator:          null
   runtime:          null
   vote_average:     null
@@ -98,8 +99,8 @@ function buildRow(userId: string, entry: DiaryMovie): ImportRow {
     watched_in_cinema: entry.watchedInCinema ?? false,
     saved_at:          entry.savedAt || `${entry.watchedDate}T12:00:00.000Z`,
     genres:            entry.genres ?? [],
-    // Enrichment — null for now, can be filled asynchronously later
-    poster:            null,
+    // TMDB poster when the film was matched (catalogue or TMDB lookup).
+    poster:            entry.poster ?? null,
     creator:           null,
     runtime:           null,
     vote_average:      null,
@@ -168,9 +169,12 @@ export async function batchImportLetterboxd(
     )
   }
 
-  // ── Step 2: Prepare entries ────────────────────────────────────────────────
+  // ── Step 2: Link unmatched films to TMDB, then prepare entries ─────────────
+  const linked = await linkLetterboxdEntriesToTmdb(entries, signal, (done, todo) =>
+    onProgress({ completed: 0, total: entries.length, batchIndex: 0, batchCount: 0, currentTitle: `Matching films ${done}/${todo}…` })
+  )
   const tPrep    = performance.now()
-  const deduped  = deduplicateEntries(entries)
+  const deduped  = deduplicateEntries(linked)
   const total    = deduped.length
   const batchCount = Math.ceil(total / BATCH_SIZE)
   console.log(`[IMPORT] ${total} unique entries → ${batchCount} batch(es) | prep: ${ms(tPrep)}`)
