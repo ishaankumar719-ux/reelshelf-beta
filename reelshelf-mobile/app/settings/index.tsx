@@ -30,15 +30,11 @@ import { fetchIsPublic, updateIsPublic } from '@/lib/supabase/profile';
 import { deletePushToken, upsertPushToken } from '@/lib/supabase/pushTokens';
 import { fetchNotificationPreferences, updateFollowingActivityPreference } from '@/lib/supabase/notificationPreferences';
 import { webHost, webUrl } from '@/lib/webUrl';
+import { CONTACT_EMAIL, PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 
 // Null until EXPO_PUBLIC_WEB_URL is set; the About row is hidden until then.
 const WEBSITE_URL = webUrl();
 const WEBSITE_HOST = webHost();
-// Confirmed via full-text search of app/, components/, src/ — the real
-// website has no Privacy Policy page, no Terms of Service page, and no
-// public support/contact email anywhere in its source. Nothing to link to;
-// omitted rather than invented (see RETURN's SECTIONS_EXCLUDED).
-
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
@@ -239,7 +235,19 @@ export default function SettingsScreen() {
 
         <Section title="Support">
           <Row label="Report a Bug" onPress={() => router.push('/settings/report-bug')} />
+          <Row
+            label="Contact Us"
+            sublabel={CONTACT_EMAIL}
+            onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {})}
+          />
         </Section>
+
+        {(PRIVACY_URL || TERMS_URL) && (
+          <Section title="Legal">
+            {PRIVACY_URL && <Row label="Privacy Policy" onPress={() => Linking.openURL(PRIVACY_URL!).catch(() => {})} />}
+            {TERMS_URL && <Row label="Terms of Service" onPress={() => Linking.openURL(TERMS_URL!).catch(() => {})} />}
+          </Section>
+        )}
 
         <Section title="About">
           <Row label="Version" sublabel={`${appVersion} (${buildNumber})`} />

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -14,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RS } from '@/constants/theme';
+import { PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { supabase } from '@/lib/supabase/client';
 import {
   claimInviteCode,
@@ -331,7 +333,20 @@ export default function LoginScreen() {
             </Pressable>
           </View>
 
-          <Text style={styles.legal}>By continuing you agree to our Terms &amp; Privacy Policy.</Text>
+          <Text style={styles.legal}>
+            By continuing you agree to our{' '}
+            <Text
+              style={TERMS_URL ? styles.legalLink : undefined}
+              accessibilityRole={TERMS_URL ? 'link' : undefined}
+              onPress={TERMS_URL ? () => Linking.openURL(TERMS_URL!).catch(() => {}) : undefined}
+            >Terms</Text>
+            {' '}&amp;{' '}
+            <Text
+              style={PRIVACY_URL ? styles.legalLink : undefined}
+              accessibilityRole={PRIVACY_URL ? 'link' : undefined}
+              onPress={PRIVACY_URL ? () => Linking.openURL(PRIVACY_URL!).catch(() => {}) : undefined}
+            >Privacy Policy</Text>.
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -453,5 +468,9 @@ const styles = StyleSheet.create({
     fontSize:  RS.typography.caption,
     color:     RS.colors.textSecondary,
     textAlign: 'center',
+  },
+  legalLink: {
+    color:              RS.colors.textPrimary,
+    textDecorationLine: 'underline',
   },
 });
