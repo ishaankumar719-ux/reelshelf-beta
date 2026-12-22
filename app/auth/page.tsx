@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient as createSupabaseBrowserClient } from "../../lib/supabase/client";
@@ -436,6 +437,11 @@ export default function AuthPage() {
               {loading ? "Working..." : buttonLabel}
             </button>
           </form>
+          <p style={{ marginTop: 16, fontSize: 12, lineHeight: 1.5, color: "rgba(255,255,255,0.5)", textAlign: "center" }}>
+            By continuing you agree to our{" "}
+            <Link href="/terms" style={{ color: "rgba(255,255,255,0.75)" }}>Terms</Link> and{" "}
+            <Link href="/privacy" style={{ color: "rgba(255,255,255,0.75)" }}>Privacy Policy</Link>.
+          </p>
         </div>
       </section>
     </main>
