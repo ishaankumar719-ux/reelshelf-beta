@@ -367,7 +367,7 @@ function MediaDetailContent() {
                 {live.kind === 'tv' && live.details.status === 'success' && (live.details.data?.seasons.length ?? 0) > 0 && (
                   <RevealOnMount delay={200}>
                     <View style={styles.section}>
-                      <SectionHeader title="Seasons & Episodes" subtitle="Log a specific episode." />
+                      <SectionHeader title="Seasons & Episodes" subtitle="Log a whole season or a single episode." />
                       <SeasonEpisodeBrowser
                         tvId={parseMediaRouteId(id)?.tmdbId ?? ''}
                         seriesTitle={title ?? ''}

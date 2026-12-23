@@ -43,3 +43,26 @@ export async function fetchUserEpisodeEntries(userId: string, showMediaId: strin
   }
   return map;
 }
+
+/** Season-scoped reviews for one show, keyed by season number (QA #12). Same
+ *  row shape the website writes: review_scope='season', episode_number=0,
+ *  bare TMDB show id. */
+export async function fetchUserSeasonEntries(userId: string, showMediaId: string): Promise<Map<number, { rating: number | null }>> {
+  const client = requireClient();
+  const { data, error } = await client
+    .from('diary_entries')
+    .select('season_number, rating')
+    .eq('user_id', userId)
+    .eq('media_type', 'tv')
+    .eq('media_id', showMediaId)
+    .eq('review_scope', 'season');
+  if (error) throw error;
+  const map = new Map<number, { rating: number | null }>();
+  for (const row of data ?? []) {
+    if (row.season_number == null) continue;
+    map.set(row.season_number as number, {
+      rating: typeof row.rating === 'number' ? row.rating : row.rating ? Number(row.rating) : null,
+    });
+  }
+  return map;
+}

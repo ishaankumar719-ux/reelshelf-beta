@@ -15,7 +15,7 @@ import { UniversalReviewComposer } from '@/components/UniversalReviewComposer';
 import { RS } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchTmdbSeasonEpisodes, type TmdbEpisodeSummary, type TmdbSeasonSummary } from '@/lib/tmdb';
-import { fetchUserEpisodeEntries, type EpisodeLogEntry } from '@/lib/supabase/episodeLog';
+import { fetchUserEpisodeEntries, fetchUserSeasonEntries, type EpisodeLogEntry } from '@/lib/supabase/episodeLog';
 import { getMediaKey } from '@/utils/listKeys';
 
 interface SeasonEpisodeBrowserProps {
@@ -43,6 +43,8 @@ export function SeasonEpisodeBrowser({ tvId, seriesTitle, seriesYear, posterUrl,
   const [episodesStatus, setEpisodesStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [loggedMap, setLoggedMap] = useState<Map<string, EpisodeLogEntry>>(new Map());
   const [composerTarget, setComposerTarget] = useState<TmdbEpisodeSummary | null>(null);
+  const [seasonLogged, setSeasonLogged] = useState<Map<number, { rating: number | null }>>(new Map());
+  const [seasonComposerOpen, setSeasonComposerOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,8 +56,9 @@ export function SeasonEpisodeBrowser({ tvId, seriesTitle, seriesYear, posterUrl,
   }, [tvId, selectedSeason]);
 
   const loadLoggedMap = useCallback(() => {
-    if (!user) { setLoggedMap(new Map()); return; }
+    if (!user) { setLoggedMap(new Map()); setSeasonLogged(new Map()); return; }
     fetchUserEpisodeEntries(user.id, tvId).then(setLoggedMap).catch(() => {});
+    fetchUserSeasonEntries(user.id, tvId).then(setSeasonLogged).catch(() => {});
   }, [user, tvId]);
 
   useEffect(() => { loadLoggedMap(); }, [loadLoggedMap]);
@@ -71,6 +74,13 @@ export function SeasonEpisodeBrowser({ tvId, seriesTitle, seriesYear, posterUrl,
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setComposerTarget(ep);
   };
+
+  const openSeason = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (!user) { router.push('/login'); return; }
+    setSeasonComposerOpen(true);
+  };
+  const seasonEntry = seasonLogged.get(selectedSeason);
 
   return (
     <View style={styles.container}>
@@ -93,6 +103,23 @@ export function SeasonEpisodeBrowser({ tvId, seriesTitle, seriesYear, posterUrl,
           );
         })}
       </ScrollView>
+
+      <Pressable style={styles.seasonLogRow} onPress={openSeason} accessibilityRole="button">
+        <View style={styles.episodeMeta}>
+          <View style={styles.episodeTitleRow}>
+            <Text style={styles.episodeName}>Season {selectedSeason}</Text>
+            {seasonEntry && (
+              <View style={styles.loggedBadge}>
+                <Text style={styles.loggedBadgeLabel}>
+                  {seasonEntry.rating != null ? `${seasonEntry.rating.toFixed(1)} / 10` : 'Logged'}
+                </Text>
+              </View>
+            )}
+          </View>
+          <Text style={styles.episodeDate}>Rate and review the whole season</Text>
+        </View>
+        <Text style={styles.logAction}>{seasonEntry ? 'Edit' : '+ Log season'}</Text>
+      </Pressable>
 
       {episodesStatus === 'loading' ? (
         <ActivityIndicator color={RS.colors.accent} style={styles.loader} />
@@ -129,6 +156,24 @@ export function SeasonEpisodeBrowser({ tvId, seriesTitle, seriesYear, posterUrl,
         </View>
       )}
 
+      {seasonComposerOpen && (
+        <UniversalReviewComposer
+          visible
+          onClose={() => setSeasonComposerOpen(false)}
+          onSaved={() => loadLoggedMap()}
+          mediaId={tvId}
+          mediaType="tv"
+          reviewScope="season"
+          showId={tvId}
+          seasonNumber={selectedSeason}
+          title={`${seriesTitle} · Season ${selectedSeason}`}
+          posterUrl={posterUrl}
+          year={seriesYear}
+          genres={genres}
+          director={creator}
+        />
+      )}
+
       {composerTarget && (
         <UniversalReviewComposer
           visible
@@ -154,6 +199,10 @@ export function SeasonEpisodeBrowser({ tvId, seriesTitle, seriesYear, posterUrl,
 const styles = StyleSheet.create({
   container: {
     gap: RS.spacing.sm,
+  },
+  seasonLogRow: {
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: RS.spacing.md, padding: RS.spacing.md,
+    borderRadius: RS.card.radius, borderWidth: 0.5, borderColor: RS.button.primaryBorder, backgroundColor: RS.colors.card,
   },
   seasonRow: {
     paddingHorizontal: RS.spacing.md,
