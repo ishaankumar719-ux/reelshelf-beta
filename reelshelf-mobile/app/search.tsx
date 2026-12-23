@@ -432,6 +432,23 @@ export default function SearchScreen() {
               {(category === 'all' || category === 'movies') && movies.data.length > 0 && (
                 <View style={styles.section}>
                   <Text style={styles.sectionTitle}>Movies</Text>
+                  {category === 'movies' ? (
+                    // One category selected: a wrapping grid, not a squeezed single row (QA #9).
+                    <View style={styles.resultGrid}>
+                      {movies.data.map((item, i) => (
+                        <View key={getMediaKey('film', `${item.id}-${i}`)}>
+
+                      <View>
+                        <PosterCard title={item.title} year={item.year} mediaType="film" posterUrl={resolveImageUrl(item.posterUrl)} mediaId={item.id}
+                          onPress={() => openMedia(item.id, item.title, item.posterUrl, 'film')} />
+                        {typeof item.rating === 'number' && (
+                          <View style={styles.ratingPill}><Text style={styles.ratingPillText}>{item.rating.toFixed(1)}</Text></View>
+                        )}
+                      </View>
+                        </View>
+                      ))}
+                    </View>
+                  ) : (
                   <FlatList
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -448,12 +465,30 @@ export default function SearchScreen() {
                       </View>
                     )}
                   />
+                  )}
                 </View>
               )}
 
               {(category === 'all' || category === 'tv') && tv.data.length > 0 && (
                 <View style={styles.section}>
                   <Text style={styles.sectionTitle}>TV</Text>
+                  {category === 'tv' ? (
+                    // One category selected: a wrapping grid, not a squeezed single row (QA #9).
+                    <View style={styles.resultGrid}>
+                      {tv.data.map((item, i) => (
+                        <View key={getMediaKey('tv', `${item.id}-${i}`)}>
+
+                      <View>
+                        <PosterCard title={item.title} year={item.year} mediaType="tv" posterUrl={resolveImageUrl(item.posterUrl)} mediaId={item.id}
+                          onPress={() => openMedia(item.id, item.title, item.posterUrl, 'tv')} />
+                        {typeof item.rating === 'number' && (
+                          <View style={styles.ratingPill}><Text style={styles.ratingPillText}>{item.rating.toFixed(1)}</Text></View>
+                        )}
+                      </View>
+                        </View>
+                      ))}
+                    </View>
+                  ) : (
                   <FlatList
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -470,6 +505,7 @@ export default function SearchScreen() {
                       </View>
                     )}
                   />
+                  )}
                 </View>
               )}
 
@@ -487,6 +523,21 @@ export default function SearchScreen() {
               {(category === 'all' || category === 'books') && books.data.length > 0 && (
                 <View style={styles.section}>
                   <Text style={styles.sectionTitle}>Books</Text>
+                  {category === 'books' ? (
+                    // One category selected: a wrapping grid, not a squeezed single row (QA #9).
+                    <View style={styles.resultGrid}>
+                      {books.data.map((item, i) => (
+                        <View key={getMediaKey('book', `${item.id}-${i}`)}>
+
+                      <View style={styles.bookCard}>
+                        <PosterCard title={item.title} year={item.year} mediaType="book" posterUrl={resolveImageUrl(item.posterUrl)} mediaId={item.id}
+                          onPress={() => openMedia(item.id, item.title, item.posterUrl, 'book')} />
+                        {item.author ? <Text style={styles.bookAuthor} numberOfLines={1}>{item.author}</Text> : null}
+                      </View>
+                        </View>
+                      ))}
+                    </View>
+                  ) : (
                   <FlatList
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -501,6 +552,7 @@ export default function SearchScreen() {
                       </View>
                     )}
                   />
+                  )}
                 </View>
               )}
 
@@ -626,6 +678,7 @@ const styles = StyleSheet.create({
   chipLabel: { fontSize: RS.typography.caption, fontWeight: '600', color: RS.colors.textSecondary },
   chipLabelActive: { color: RS.button.primaryText, fontWeight: '700' },
   scrollContent: { paddingBottom: RS.spacing.xxxl, gap: RS.spacing.md },
+  resultGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: RS.spacing.sm, paddingHorizontal: RS.spacing.md },
   loadingWrap: { paddingVertical: RS.spacing.xl, alignItems: 'center' },
   centered: { paddingVertical: RS.spacing.xl, alignItems: 'center', paddingHorizontal: RS.spacing.lg },
   emptyText: { fontSize: RS.typography.body, color: RS.colors.textMuted, textAlign: 'center' },
