@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -15,6 +15,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { MediaType } from '@/data/seedHomeContent';
 import { fetchDiaryEntries, type DiaryListEntry } from '@/lib/supabase/diary';
 import { getActivityKey } from '@/utils/listKeys';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 
 type Status = 'loading' | 'success' | 'error';
 type SortFilter = 'recent' | 'favourites' | 'highest-rated';
@@ -135,6 +136,8 @@ function DiaryRow({ entry, onEdit }: { entry: DiaryListEntry; onEdit: () => void
 
 export default function DiaryScreen() {
   const { user, initializing } = useAuth();
+  const listRef = useRef<SectionList<DiaryListEntry>>(null);
+  useTabScrollToTop(listRef);
   const [status, setStatus] = useState<Status>('loading');
   const [refreshing, setRefreshing] = useState(false);
   const [entries, setEntries] = useState<DiaryListEntry[]>([]);
@@ -286,6 +289,7 @@ export default function DiaryScreen() {
         </View>
       ) : (
         <SectionList
+          ref={listRef}
           sections={sections}
           keyExtractor={(entry, i) =>
             getActivityKey('diary', entry.mediaType, entry.routeId, `${entry.watchedDate}-${entry.reviewScope}-${entry.seasonNumber ?? ''}-${entry.episodeNumber ?? ''}`, i)

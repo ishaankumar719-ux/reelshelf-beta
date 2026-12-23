@@ -1,5 +1,6 @@
 import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validateNewPassword } from '@/lib/passwordPolicy';
 import { useState } from 'react';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
@@ -197,6 +198,17 @@ export default function LoginScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        {router.canGoBack() && (
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={12}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <MaterialIcons name="close" size={24} color={RS.colors.textSecondary} />
+          </Pressable>
+        )}
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
             <Text style={styles.wordmark}>ReelShelf</Text>
@@ -373,6 +385,13 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: RS.spacing.xs,
+  },
+  closeBtn: {
+    position: 'absolute',
+    top: RS.spacing.md,
+    right: RS.spacing.md,
+    zIndex: 1,
+    padding: RS.spacing.xs,
   },
   wordmark: {
     fontSize:      RS.typography.display,

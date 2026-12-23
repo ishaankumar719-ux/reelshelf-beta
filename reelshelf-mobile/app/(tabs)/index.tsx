@@ -22,9 +22,11 @@ import { WelcomeBlock } from '@/components/WelcomeBlock';
 import { AtmosphereProvider } from '@/contexts/AtmosphereContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { RS } from '@/constants/theme';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 
 export default function HomeScreen() {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  useTabScrollToTop(scrollRef);
   const scrollY   = useScrollViewOffset(scrollRef);
   const { user, initializing } = useAuth();
   const isAuthenticated = !!user;

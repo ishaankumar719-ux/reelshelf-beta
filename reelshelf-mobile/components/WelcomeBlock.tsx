@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SkeletonBlock } from '@/components/Skeleton';
 import { RS } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToday } from '@/hooks/useToday';
 import { fetchOwnProfile, type ProfileData } from '@/lib/supabase/profile';
 
 function getTimeOfDay(): string {
@@ -30,6 +31,7 @@ function getDisplayDate(): string {
 // neutral skeleton shows instead — never a name, hardcoded or stale.
 export function WelcomeBlock() {
   const { user, initializing } = useAuth();
+  useToday(); // re-render when the day changes so the date never goes stale
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
 

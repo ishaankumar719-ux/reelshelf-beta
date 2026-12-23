@@ -55,6 +55,7 @@ import { fetchMediaTypeTab, fetchReviewsTab, type MediaTypeTabData, type Profile
 import { trackFollowCompleted, trackListCreated, trackProfileOpened } from '@/lib/observability/analytics';
 import { fetchRecentActivity, type ActivityItem } from '@/lib/supabase/recentActivity';
 import { getActivityKey, getMediaKey } from '@/utils/listKeys';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 
 type TabKey = 'overview' | 'movies' | 'tv' | 'books' | 'reviews' | 'lists' | 'diary';
 const TABS: { key: TabKey; label: string }[] = [
@@ -103,6 +104,13 @@ const RUSHMORE_EMPTY_MESSAGE: Record<RushmoreMediaType, string> = {
   movie: 'Build your top 4 films',
   tv:    'Build your top 4 series',
   book:  'Build your top 4 books',
+};
+
+// What visitors see on someone else's empty Mount Rushmore (QA #22).
+const RUSHMORE_EMPTY_VISITOR: Record<RushmoreMediaType, string> = {
+  movie: 'No top 4 films yet',
+  tv:    'No top 4 series yet',
+  book:  'No top 4 books yet',
 };
 
 interface ProfileViewProps {
@@ -156,6 +164,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
   const [tabLoading, setTabLoading] = useState(false);
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  useTabScrollToTop(scrollRef);
   const scrollY = useScrollViewOffset(scrollRef);
 
   // Atmosphere colors sourced from Mount Rushmore's own posters — same
@@ -618,7 +627,7 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
                     </View>
                     <MountRushmoreTabs activeTab={rushmoreActiveTab} onChange={setRushmoreActiveTab} />
                     {rushmoreTabSlots.length === 0 ? (
-                      <Text style={styles.emptyInlineText}>{RUSHMORE_EMPTY_MESSAGE[rushmoreActiveTab]}</Text>
+                      <Text style={styles.emptyInlineText}>{isOwnProfile ? RUSHMORE_EMPTY_MESSAGE[rushmoreActiveTab] : RUSHMORE_EMPTY_VISITOR[rushmoreActiveTab]}</Text>
                     ) : (
                       <MountRushmoreGrid slots={rushmoreTabSlots} onOpenDetail={openMediaDetail} />
                     )}

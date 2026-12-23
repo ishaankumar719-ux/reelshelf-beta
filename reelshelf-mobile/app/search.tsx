@@ -248,7 +248,6 @@ export default function SearchScreen() {
   const hasQuery = query.trim().length > 0;
   const anyResults = movies.data.length || tv.data.length || books.data.length || people.data.length || collections.data.length || lists.data.length || users.data.length;
   const anyLoading = [movies, tv, books, people, collections, lists, users].some((s) => s.status === 'loading');
-  const allSettled = [movies, tv, books, people, collections, lists, users].every((s) => s.status !== 'loading' && s.status !== 'idle');
 
   // Distinguishes "genuinely no results" from "the network call(s) actually
   // failed" — only the async sections relevant to the current filter count,
@@ -260,6 +259,11 @@ export default function SearchScreen() {
     : [category];
   const relevantErrorSections = relevantErrorKeys.map((k) => asyncSectionsByCategory[k]);
   const allAttemptedErrored = relevantErrorSections.length > 0 && relevantErrorSections.every((s) => s.status === 'error');
+  // "No results" must reflect what the current filter shows: a section that
+  // was never queried (idle) counts as settled, and results hidden by the
+  // filter don't count as results.
+  const relevantHasResults = relevantErrorSections.some((s) => (s.data as unknown[]).length > 0);
+  const relevantSettled = relevantErrorSections.every((s) => s.status !== 'loading');
   const booksBusy = booksRateLimited && books.status === 'error' && (category === 'all' || category === 'books');
 
   // Best Match — no cross-category relevance signal exists (each source API
@@ -363,7 +367,6 @@ export default function SearchScreen() {
               )}
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Trending Searches</Text>
-                <Text style={styles.sectionCaption}>Editorially curated, not live analytics.</Text>
                 <View style={styles.pillWrap}>
                   {TRENDING_SEARCHES.map((q, i) => (
                     <Pressable key={getMediaKey('trending', `${q}-${i}`)} style={styles.pill} onPress={() => handleTapRecentOrTrending(q)}>
@@ -388,7 +391,7 @@ export default function SearchScreen() {
             <View style={styles.loadingWrap}>
               <ActivityIndicator color={RS.colors.accent} />
             </View>
-          ) : allSettled && !anyResults && booksBusy ? (
+          ) : relevantSettled && !relevantHasResults && booksBusy ? (
             <View style={styles.centered}>
               <MaterialIcons name="hourglass-empty" size={28} color={RS.colors.textMuted} />
               <Text style={styles.emptyText}>Book search is busy right now. Try again in a minute.</Text>
@@ -396,7 +399,7 @@ export default function SearchScreen() {
                 <Text style={styles.retryLabel}>Retry</Text>
               </Pressable>
             </View>
-          ) : allSettled && !anyResults && allAttemptedErrored ? (
+          ) : relevantSettled && !relevantHasResults && allAttemptedErrored ? (
             <View style={styles.centered}>
               <MaterialIcons name="cloud-off" size={28} color={RS.colors.textMuted} />
               <Text style={styles.emptyText}>Couldn&apos;t reach the network. Check your connection and try again.</Text>
@@ -404,9 +407,9 @@ export default function SearchScreen() {
                 <Text style={styles.retryLabel}>Retry</Text>
               </Pressable>
             </View>
-          ) : allSettled && !anyResults ? (
+          ) : relevantSettled && !relevantHasResults ? (
             <View style={styles.centered}>
-              <Text style={styles.emptyText}>No results for &quot;{query}&quot;.</Text>
+              <Text style={styles.emptyText}>No results for &quot;{query.trim()}&quot;.</Text>
             </View>
           ) : (
             <>
@@ -632,7 +635,6 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: RS.spacing.md, gap: RS.spacing.sm },
   sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: RS.typography.subheading, fontWeight: '700', color: RS.colors.textPrimary },
-  sectionCaption: { fontSize: RS.typography.overline, color: RS.colors.textMuted, marginTop: -6 },
   clearLabel: { fontSize: RS.typography.caption, fontWeight: '700', color: RS.colors.accent },
   retryBtn: { marginTop: RS.spacing.md, borderRadius: RS.button.radius, backgroundColor: RS.button.filledBg, paddingHorizontal: RS.button.paddingH, paddingVertical: RS.button.paddingV },
   retryLabel: { fontSize: RS.typography.body, fontWeight: '700', color: RS.button.filledText },

@@ -16,6 +16,7 @@ import { createList, fetchSavedLists, type ListEditFields, type UserListSummary 
 import { getMediaKey } from '@/utils/listKeys';
 import { loadOwnShelves, saveShelfOrder, setShelfVisibility, type Shelf, type ShelfItem, type Visibility } from '@/lib/supabase/shelves';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 
 type Status = 'loading' | 'success' | 'error';
 type ListsTab = 'mine' | 'saved';
@@ -30,6 +31,8 @@ type ListsTab = 'mine' | 'saved';
 
 export default function ListsScreen() {
   const { user, initializing } = useAuth();
+  const listRef = useRef<FlatList<UserListSummary>>(null);
+  useTabScrollToTop(listRef);
   const [activeTab, setActiveTab] = useState<ListsTab>('mine');
   const [status, setStatus] = useState<Status>('loading');
   const [lists, setLists] = useState<UserListSummary[]>([]);
@@ -188,6 +191,7 @@ export default function ListsScreen() {
         </View>
       ) : (
         <FlatList<UserListSummary>
+          ref={listRef}
           data={lists}
           keyExtractor={(item) => getMediaKey('list', item.id)}
           renderItem={({ item }) => <ListCard list={item} onPress={() => router.push(`/list/${item.id}`)} />}

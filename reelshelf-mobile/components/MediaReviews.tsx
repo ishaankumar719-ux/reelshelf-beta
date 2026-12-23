@@ -138,7 +138,7 @@ export function MediaReviews({
             ) : null}
           </>
         ) : (
-          <Text style={styles.emptyText}>Add your review using the Review button above.</Text>
+          <Text style={styles.emptyText}>{user ? 'Add your review using the Review button above.' : 'Sign in to add your review.'}</Text>
         )}
       </View>
 

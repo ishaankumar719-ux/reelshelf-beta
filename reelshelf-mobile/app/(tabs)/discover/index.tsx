@@ -14,6 +14,7 @@ import { HomeDiscoverSections } from '@/components/HomeDiscoverSections';
 import { RevealOnMount } from '@/components/RevealOnMount';
 import { AtmosphereProvider } from '@/contexts/AtmosphereContext';
 import { RS } from '@/constants/theme';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 
 // Real website's app/discover/page.tsx renders the exact same 10-section
 // structure as app/page.tsx (Home) — confirmed near-byte-identical via
@@ -27,6 +28,7 @@ import { RS } from '@/constants/theme';
 // doesn't — is applied via excludeAdultContent.
 export default function DiscoverScreen() {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  useTabScrollToTop(scrollRef);
   const scrollY   = useScrollViewOffset(scrollRef);
 
   return (

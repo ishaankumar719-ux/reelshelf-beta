@@ -85,9 +85,10 @@ export const RS = {
   },
   badge: {
     pillRadius: 100,
-    film: { bg: 'rgba(29,78,216,0.30)',  text: '#93c5fd', label: 'FILM'  },
-    tv:   { bg: 'rgba(109,40,217,0.30)', text: '#c4b5fd', label: 'TV'    },
-    book: { bg: 'rgba(217,119,6,0.30)',  text: '#fcd34d', label: 'BOOK'  },
+    // Near-opaque dark tints so the label stays readable on light posters (QA #19).
+    film: { bg: 'rgba(23,37,84,0.88)',  text: '#93c5fd', label: 'FILM'  },
+    tv:   { bg: 'rgba(46,16,101,0.88)', text: '#c4b5fd', label: 'TV'    },
+    book: { bg: 'rgba(69,26,3,0.88)',  text: '#fcd34d', label: 'BOOK'  },
     // Sprint 4: neutral — BETA badge is a label, not an action state; accent removed
     beta: { bg: 'rgba(255,255,255,0.12)', text: 'rgba(255,255,255,0.65)', label: 'BETA' },
   },

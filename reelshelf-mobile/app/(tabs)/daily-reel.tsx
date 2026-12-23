@@ -34,6 +34,8 @@ import { trackDailyReelOpened } from '@/lib/observability/analytics';
 import type { DailyPick } from '@/lib/supabase/dailyPick';
 import type { RotationRow, TriviaCategory, TriviaQuestion } from '@/lib/supabase/trivia';
 import { getMediaKey } from '@/utils/listKeys';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
+import { useToday } from '@/hooks/useToday';
 
 const MEDIA_BADGE_LABEL: Record<'film' | 'tv' | 'book', string> = {
   film: 'Film', tv: 'TV Series', book: 'Book',
@@ -55,6 +57,7 @@ function todayLabel(): string {
 
 export default function DailyReelScreen() {
   const { user, initializing } = useAuth();
+  useToday(); // keeps the header date current after the app sits overnight
   const { status, pick, rerolling, error, reroll, refetch } = useDailyPick();
   const qotd = useQuestionOfTheDay();
 
@@ -64,6 +67,7 @@ export default function DailyReelScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  useTabScrollToTop(scrollRef);
   const scrollY = useScrollViewOffset(scrollRef);
 
   useEffect(() => {
