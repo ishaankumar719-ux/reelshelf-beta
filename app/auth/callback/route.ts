@@ -34,12 +34,38 @@ export async function GET(request: NextRequest) {
     },
   });
 
+  const isPasswordReset = nextPath === "/reset-password";
+
+  // Supabase redirects here with ?error=…&error_code=otp_expired when an email link
+  // has expired or was already used. Reset links go to the reset page, which explains
+  // and offers a new link; anything else goes back to sign-in with the message.
+  const linkError = request.nextUrl.searchParams.get("error");
+  if (linkError) {
+    const target = new URL(isPasswordReset ? "/reset-password" : "/auth", request.url);
+    const errorCode = request.nextUrl.searchParams.get("error_code");
+    const description = request.nextUrl.searchParams.get("error_description");
+    if (isPasswordReset) {
+      target.searchParams.set("error", linkError);
+      if (errorCode) target.searchParams.set("error_code", errorCode);
+      if (description) target.searchParams.set("error_description", description);
+    } else {
+      target.searchParams.set("error", description || "That link is no longer valid.");
+    }
+    return NextResponse.redirect(target);
+  }
+
   const code = request.nextUrl.searchParams.get("code");
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {
+      if (isPasswordReset) {
+        const resetUrl = new URL("/reset-password", request.url);
+        resetUrl.searchParams.set("error", "invalid_link");
+        resetUrl.searchParams.set("error_description", error.message);
+        return NextResponse.redirect(resetUrl);
+      }
       const authUrl = new URL("/auth", request.url);
       authUrl.searchParams.set("error", error.message);
       return NextResponse.redirect(authUrl);

@@ -74,7 +74,9 @@ export default function AuthPage() {
   const [inviteCode, setInviteCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(
-    searchParams.get("error")
+    searchParams.get("reset") === "success"
+      ? "Your password has been updated. Sign in with your new password."
+      : searchParams.get("error")
   );
   const configured = isSupabaseConfigured();
 
@@ -378,7 +380,14 @@ export default function AuthPage() {
               />
               {mode === "signup" ? (
                 <span style={{ color: "#9ca3af", fontSize: 12 }}>{PASSWORD_HINT}</span>
-              ) : null}
+              ) : (
+                <Link
+                  href={email.trim() ? `/forgot-password?email=${encodeURIComponent(email.trim())}` : "/forgot-password"}
+                  style={{ color: "#9ca3af", fontSize: 12, justifySelf: "end" }}
+                >
+                  Forgot password?
+                </Link>
+              )}
             </label>
 
             {mode === "signup" ? (
