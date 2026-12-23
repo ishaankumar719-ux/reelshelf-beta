@@ -15,6 +15,9 @@ import { RevealOnMount } from '@/components/RevealOnMount';
 import { AtmosphereProvider } from '@/contexts/AtmosphereContext';
 import { RS } from '@/constants/theme';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
+import { useState } from 'react';
+import { router } from 'expo-router';
+import { GENRE_CONFIG } from '@/lib/genreConfig';
 
 // Real website's app/discover/page.tsx renders the exact same 10-section
 // structure as app/page.tsx (Home) — confirmed near-byte-identical via
@@ -30,6 +33,18 @@ export default function DiscoverScreen() {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   useTabScrollToTop(scrollRef);
   const scrollY   = useScrollViewOffset(scrollRef);
+  const [filter, setFilter] = useState<string>('All');
+
+  // Media and list chips filter the rows below; genre chips open that genre's
+  // page, as the genre row further down does (QA #5).
+  const handleChip = (chip: string) => {
+    const genre = GENRE_CONFIG.find((g) => g.label === chip);
+    if (genre) {
+      router.push(`/genre/${genre.slug}`);
+      return;
+    }
+    setFilter(chip);
+  };
 
   return (
     <AtmosphereProvider>
@@ -52,7 +67,7 @@ export default function DiscoverScreen() {
             </RevealOnMount>
 
             <RevealOnMount delay={80}>
-              <FilterChips />
+              <FilterChips selected={filter} onSelect={handleChip} />
             </RevealOnMount>
 
             <RevealOnMount delay={100}>
@@ -60,7 +75,7 @@ export default function DiscoverScreen() {
             </RevealOnMount>
 
             <RevealOnMount delay={120}>
-              <HomeDiscoverSections excludeAdultContent />
+              <HomeDiscoverSections excludeAdultContent filter={filter} />
             </RevealOnMount>
           </Animated.ScrollView>
         </SafeAreaView>

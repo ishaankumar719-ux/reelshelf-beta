@@ -4,21 +4,26 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { RS } from '@/constants/theme';
 
-const DISCOVER_CHIPS = [
-  'Movies', 'TV', 'Books', 'Trending', 'New',
+export const DISCOVER_CHIPS = [
+  'All', 'Movies', 'TV', 'Books', 'Trending', 'New',
   'Award Winners', 'Horror', 'Comedy', 'Drama', 'Sci-Fi', 'Animation',
 ] as const;
 
 interface FilterChipsProps {
   /** Chip labels to render. Defaults to the Discover set. */
   chips?: readonly string[];
+  /** Controlled selection; when omitted the chips keep their own state. */
+  selected?: string;
+  onSelect?: (chip: string) => void;
 }
 
-export function FilterChips({ chips = DISCOVER_CHIPS }: FilterChipsProps = {}) {
-  const [selected, setSelected] = useState<string>(chips[0] ?? '');
+export function FilterChips({ chips = DISCOVER_CHIPS, selected: selectedProp, onSelect }: FilterChipsProps = {}) {
+  const [ownSelected, setOwnSelected] = useState<string>(chips[0] ?? '');
+  const selected = selectedProp ?? ownSelected;
 
   const handlePress = (chip: string) => {
-    setSelected(chip);
+    if (selectedProp === undefined) setOwnSelected(chip);
+    onSelect?.(chip);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
 
@@ -38,6 +43,8 @@ export function FilterChips({ chips = DISCOVER_CHIPS }: FilterChipsProps = {}) {
               active ? styles.chipActive : pressed && styles.chipPressed,
             ]}
             onPress={() => handlePress(chip)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
           >
             <Text style={[styles.label, active && styles.labelActive]}>{chip}</Text>
           </Pressable>

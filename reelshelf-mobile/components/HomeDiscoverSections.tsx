@@ -38,12 +38,14 @@ function openMedia(item: SectionItem) {
 // except Because You Loved (its own component), Browse by Genre, Pick
 // Something Random, and Collections (all structurally different). ─────────
 function SectionRow({
-  title, subtitle, fetcher, refreshSignal,
+  title, subtitle, fetcher, refreshSignal, mediaFilter,
 }: {
   title: string;
   subtitle: string;
   fetcher: () => Promise<SectionItem[]>;
   refreshSignal?: number;
+  /** Discover's Movies / TV / Books chip: show only that kind of title. */
+  mediaFilter?: SectionMediaType;
 }) {
   const [items, setItems] = useState<SectionItem[] | null>(null);
   // Kept distinct from "resolved with zero results" (a real, legitimately
@@ -63,7 +65,8 @@ function SectionRow({
 
   useEffect(() => load(), [load]);
 
-  if (!failed && items !== null && items.length === 0) return null;
+  const shown = items && mediaFilter ? items.filter((i) => i.mediaType === mediaFilter) : items;
+  if (!failed && shown !== null && shown.length === 0) return null;
 
   return (
     <View style={styles.section}>
@@ -79,7 +82,7 @@ function SectionRow({
         <ActivityIndicator color={RS.colors.accent} style={styles.loader} />
       ) : (
         <FlatList<SectionItem>
-          data={items}
+          data={shown}
           horizontal
           showsHorizontalScrollIndicator={false}
           keyExtractor={(item) => getMediaKey(item.mediaType, item.id)}
@@ -174,27 +177,45 @@ interface HomeDiscoverSectionsProps {
    *  Cinemas" when provided. Undefined for every caller except Home's guest
    *  branch — Discover never passes this, so its layout is unaffected. */
   guestCTA?: React.ReactNode;
+  /** Discover filter chip ('All' by default). Genre chips navigate instead. */
+  filter?: string;
 }
 
+const CHIP_MEDIA: Record<string, SectionMediaType | undefined> = { Movies: 'film', TV: 'tv', Books: 'book' };
+// Which rows each non-media chip shows.
+const CHIP_ROWS: Record<string, string[] | undefined> = {
+  Trending: ['trending-today', 'trending-tv', 'trending-books'],
+  New: ['new-in-cinemas'],
+  'Award Winners': ['award-winners'],
+};
+
 export function HomeDiscoverSections({
-  excludeAdultContent = false, refreshSignal, isAuthenticated = true, guestCTA,
+  excludeAdultContent = false, refreshSignal, isAuthenticated = true, guestCTA, filter = 'All',
 }: HomeDiscoverSectionsProps) {
+  const mediaFilter = CHIP_MEDIA[filter];
+  const onlyRows = CHIP_ROWS[filter];
+  const filtered = filter !== 'All';
+  const show = (row: string) => !onlyRows || onlyRows.includes(row);
   return (
     <>
-      <SectionRow title="Trending Today" subtitle="Stories everyone is talking about." fetcher={fetchTrendingToday} refreshSignal={refreshSignal} />
-      {isAuthenticated && <HomeBecauseYouLoved refreshSignal={refreshSignal} />}
-      <SectionRow title="New in Cinemas" subtitle="Coming soon and just released." fetcher={fetchNewInCinemas} refreshSignal={refreshSignal} />
+      {show('trending-today') && <SectionRow title="Trending Today" subtitle="Stories everyone is talking about." fetcher={fetchTrendingToday} refreshSignal={refreshSignal} mediaFilter={mediaFilter} />}
+      {isAuthenticated && !filtered && <HomeBecauseYouLoved refreshSignal={refreshSignal} />}
+      {show('new-in-cinemas') && <SectionRow title="New in Cinemas" subtitle="Coming soon and just released." fetcher={fetchNewInCinemas} refreshSignal={refreshSignal} mediaFilter={mediaFilter} />}
       {guestCTA}
-      <SectionRow title="Trending TV" subtitle="Television everyone's watching." fetcher={fetchTrendingTv} refreshSignal={refreshSignal} />
-      <SectionRow title="Trending Books" subtitle="What the community is reading." fetcher={fetchTrendingBooks} refreshSignal={refreshSignal} />
-      <SectionRow title="Hidden Gems" subtitle="Highly rated, still under the radar." fetcher={() => fetchHiddenGems(excludeAdultContent)} refreshSignal={refreshSignal} />
-      <SectionRow title="Award Winners" subtitle="Recognised by the industry, remembered by us." fetcher={fetchAwardWinners} refreshSignal={refreshSignal} />
-      <View style={styles.section}>
-        <SectionHeader title="Browse by Genre" subtitle="Explore by mood, theme, or taste." />
-        <GenreChipsRow />
-      </View>
-      <RandomPickRow />
-      <CollectionsSection refreshSignal={refreshSignal} />
+      {show('trending-tv') && <SectionRow title="Trending TV" subtitle="Television everyone's watching." fetcher={fetchTrendingTv} refreshSignal={refreshSignal} mediaFilter={mediaFilter} />}
+      {show('trending-books') && <SectionRow title="Trending Books" subtitle="What the community is reading." fetcher={fetchTrendingBooks} refreshSignal={refreshSignal} mediaFilter={mediaFilter} />}
+      {show('hidden-gems') && <SectionRow title="Hidden Gems" subtitle="Highly rated, still under the radar." fetcher={() => fetchHiddenGems(excludeAdultContent)} refreshSignal={refreshSignal} mediaFilter={mediaFilter} />}
+      {show('award-winners') && <SectionRow title="Award Winners" subtitle="Recognised by the industry, remembered by us." fetcher={fetchAwardWinners} refreshSignal={refreshSignal} mediaFilter={mediaFilter} />}
+      {!filtered && (
+        <>
+          <View style={styles.section}>
+            <SectionHeader title="Browse by Genre" subtitle="Explore by mood, theme, or taste." />
+            <GenreChipsRow />
+          </View>
+          <RandomPickRow />
+          <CollectionsSection refreshSignal={refreshSignal} />
+        </>
+      )}
     </>
   );
 }
