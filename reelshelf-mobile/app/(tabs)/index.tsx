@@ -141,9 +141,8 @@ export default function HomeScreen() {
               </RevealOnMount>
             </Animated.ScrollView>
           ) : (
-            // Guest Home is deliberately a quiet introduction. The complete
-            // browse catalogue lives in Discover; Home only gets users to
-            // search or sign in, rather than repeating the same shelves.
+            // Guest Home: a short introduction plus two public browse rows
+            // (Random Pick, Collections). The full catalogue lives in Discover.
             <Animated.ScrollView
               ref={scrollRef}
               showsVerticalScrollIndicator={false}
@@ -170,6 +169,16 @@ export default function HomeScreen() {
                   headline="Make it yours"
                   body="Create a free account to track what you've watched and read, rate and review, and get picks made for your taste."
                 />
+              </RevealOnMount>
+
+              {/* Something to browse before signing up (QA #13): both are
+                  public and need no account. */}
+              <RevealOnMount delay={180}>
+                <RandomPickRow />
+              </RevealOnMount>
+
+              <RevealOnMount delay={210}>
+                <CollectionsSection refreshSignal={refreshSignal} />
               </RevealOnMount>
             </Animated.ScrollView>
           )}
