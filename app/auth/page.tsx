@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient as createSupabaseBrowserClient } from "../../lib/supabase/client";
 import { isSupabaseConfigured } from "../../lib/supabase/config";
 import { getAuthCallbackUrl, getSiteUrl } from "../../lib/siteUrl";
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validateNewPassword } from "@/lib/passwordPolicy";
 
 type AuthMode = "signin" | "signup";
 
@@ -69,6 +70,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(
@@ -85,6 +87,7 @@ export default function AuthPage() {
     setMode(next);
     setMessage(null);
     setInviteCode("");
+    setConfirmPassword("");
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -121,14 +124,21 @@ export default function AuthPage() {
 
       // ── SIGNUP ──────────────────────────────────────────────────────────────
 
-      // 1. Require invite code
+      // 1. Password rule (shared with iOS)
+      const passwordError = validateNewPassword(password, confirmPassword);
+      if (passwordError) {
+        setMessage(passwordError);
+        return;
+      }
+
+      // 2. Require invite code
       const trimmedCode = inviteCode.trim().toUpperCase();
       if (!trimmedCode) {
         setMessage("An invite code is required to join ReelShelf Beta.");
         return;
       }
 
-      // 2. Validate invite code before creating account
+      // 3. Validate invite code before creating account
       const { data: validation, error: validationError } = await supabase.rpc(
         "validate_beta_invite",
         { p_code: trimmedCode }
@@ -139,7 +149,7 @@ export default function AuthPage() {
         return;
       }
 
-      // 3. Create account
+      // 4. Create account
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -362,10 +372,36 @@ export default function AuthPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                minLength={6}
+                minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : undefined}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 style={inputStyle}
               />
+              {mode === "signup" ? (
+                <span style={{ color: "#9ca3af", fontSize: 12 }}>{PASSWORD_HINT}</span>
+              ) : null}
             </label>
+
+            {mode === "signup" ? (
+              <label style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+                <span
+                  style={{
+                    color: "#d1d5db",
+                    fontSize: 13,
+                    fontFamily: '"Helvetica Now Display","Helvetica Neue",Helvetica,Arial,sans-serif',
+                  }}
+                >
+                  Confirm Password
+                </span>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  required
+                  autoComplete="new-password"
+                  style={inputStyle}
+                />
+              </label>
+            ) : null}
 
             {mode === "signup" ? (
               <label style={{ display: "grid", gap: 10, marginBottom: 18 }}>
