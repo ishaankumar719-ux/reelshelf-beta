@@ -121,8 +121,12 @@ export async function fetchTrendingToday(): Promise<SectionItem[]> {
 export async function fetchNewInCinemas(): Promise<SectionItem[]> {
   const results = await tmdbRaw('/movie/upcoming');
   const today = new Date().toISOString().slice(0, 10);
+  // /movie/upcoming includes anniversary re-releases (e.g. Spirited Away, 2001)
+  // whose release_date is the original; keep only films out in the last 8
+  // weeks or still to come (QA #10).
+  const recentCutoff = new Date(Date.now() - 56 * 86400000).toISOString().slice(0, 10);
   return results
-    .filter((m) => !!m.release_date && !!m.poster_path)
+    .filter((m) => !!m.release_date && !!m.poster_path && String(m.release_date) >= recentCutoff)
     .sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)))
     .slice(0, 10)
     .map((m) => ({
@@ -226,9 +230,11 @@ const AWARD_MOVIE_PATH = '/discover/movie?vote_average.gte=8.0&vote_count.gte=10
 const AWARD_TV_PATH = '/discover/tv?vote_average.gte=8.0&vote_count.gte=300&sort_by=popularity.desc&include_adult=false';
 
 export async function fetchAwardWinners(): Promise<SectionItem[]> {
+  // Only titles already released: unreleased 2026 films were showing (QA #10).
+  const today = new Date().toISOString().slice(0, 10);
   const [movies, tv] = await Promise.all([
-    fetchTmdbCollectionByPath(AWARD_MOVIE_PATH, 'movie'),
-    fetchTmdbCollectionByPath(AWARD_TV_PATH, 'tv'),
+    fetchTmdbCollectionByPath(`${AWARD_MOVIE_PATH}&primary_release_date.lte=${today}`, 'movie'),
+    fetchTmdbCollectionByPath(`${AWARD_TV_PATH}&first_air_date.lte=${today}`, 'tv'),
   ]);
   return [
     ...movies.slice(0, 6).map((m) => ({ ...toSectionItem(m), badge: 'Award Winner 🏆' })),
