@@ -9,7 +9,7 @@ import { supabase } from './supabase/client';
 import { searchCollections as searchCollectionsReal, type CollectionCardData } from './supabase/collections';
 import { localBooks } from '@/data/localBooks';
 
-const GBOOKS = 'https://www.googleapis.com/books/v1/volumes';
+export const GBOOKS = 'https://www.googleapis.com/books/v1/volumes';
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -43,7 +43,13 @@ export function isBookSearchRateLimited(error: unknown): boolean {
 // to Google's keyless endpoint, which has a much lower shared quota.
 let proxyUnavailable = false;
 
-async function fetchVolumes(query: string): Promise<any> {
+function isbnCover(info: any): string | null {
+  const ids: { type?: string; identifier?: string }[] = Array.isArray(info?.industryIdentifiers) ? info.industryIdentifiers : [];
+  const isbn = ids.find((i) => i.type === 'ISBN_13')?.identifier ?? ids.find((i) => i.type === 'ISBN_10')?.identifier;
+  return isbn ? openLibraryIsbnCover(isbn) : null;
+}
+
+export async function fetchVolumes(query: string): Promise<any> {
   const params = `q=${encodeURIComponent(query)}&maxResults=15`;
   let res: Response | null = null;
 
@@ -80,6 +86,8 @@ type OfflineBook = Omit<BookSearchResult, 'id'> & {
 };
 
 const openLibraryCover = (isbn: string) => `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+/** Open Library cover for a Google result with no thumbnail; default=false makes a missing cover fail (placeholder) instead of loading a blank 1px image. */
+export const openLibraryIsbnCover = (isbn: string) => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
 
 // Google Books is a convenience, not a reason for Books search to go blank.
 // These are the fan-canon titles that power our first hidden-moment rollout.
@@ -186,7 +194,7 @@ export async function searchBooks(query: string): Promise<BookSearchResult[]> {
       title:     catalogued?.title ?? info.title,
       author:    authors[0] ?? null,
       year:      catalogued?.year ?? (Number.isNaN(year) ? undefined : year),
-      posterUrl: resolveImageUrl(info.imageLinks?.thumbnail ?? null, 'poster'),
+      posterUrl: resolveImageUrl(info.imageLinks?.thumbnail ?? null, 'poster') ?? isbnCover(info),
     });
   }
   return [...fallback, ...results].slice(0, 15);

@@ -198,7 +198,7 @@ export function MediaPrimaryActions({
         />
         <ActionPill
           icon={watched ? 'check-circle' : 'check-circle-outline'}
-          label="Watched"
+          label={mediaType === 'book' ? 'Read' : 'Watched'}
           active={watched}
           onPress={toggleWatched}
         />

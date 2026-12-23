@@ -16,8 +16,12 @@ export async function fetchRelatedBooks(
   currentBookId: string,
   author: string | null,
   genre: string | null,
+  currentTitle: string | null = null,
 ): Promise<PosterRowItem[]> {
   const seen = new Set<string>([currentBookId]);
+  // Other editions of the same book have different ids — skip them by title.
+  const sameTitle = (t: string) =>
+    !!currentTitle && t.toLowerCase().replace(/[^a-z0-9]+/g, '') === currentTitle.toLowerCase().replace(/[^a-z0-9]+/g, '');
   const results: PosterRowItem[] = [];
 
   const addFrom = async (query: string) => {
@@ -26,7 +30,7 @@ export async function fetchRelatedBooks(
       const found = await searchBooks(query);
       for (const b of found) {
         if (results.length >= 8) break;
-        if (seen.has(b.id)) continue;
+        if (seen.has(b.id) || sameTitle(b.title)) continue;
         seen.add(b.id);
         results.push({ id: b.id, title: b.title, year: b.year, posterUrl: b.posterUrl, mediaType: 'book' });
       }

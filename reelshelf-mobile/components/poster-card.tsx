@@ -80,6 +80,16 @@ export function PosterCard({
       <Animated.View style={[styles.outer, { width, height, borderRadius: RS.card.radius }, animStyle]}>
         {/* Inner: overflow:hidden clips image + gradient to rounded rect */}
         <View style={styles.inner}>
+          {/* The letter placeholder sits underneath, so a cover that is still
+              loading shows it instead of a blank tile; the image covers it. */}
+          <LinearGradient
+            colors={['#1a1a2a', '#0c0c14']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[StyleSheet.absoluteFill, styles.fallback]}
+          >
+            {initial ? <Text style={styles.initial}>{initial}</Text> : null}
+          </LinearGradient>
           {!showFallback ? (
             <Image
               source={{ uri: posterUrl! }}
@@ -88,16 +98,7 @@ export function PosterCard({
               transition={200}
               onError={() => setBroken(true)}
             />
-          ) : (
-            <LinearGradient
-              colors={['#1a1a2a', '#0c0c14']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[StyleSheet.absoluteFill, styles.fallback]}
-            >
-              {initial ? <Text style={styles.initial}>{initial}</Text> : null}
-            </LinearGradient>
-          )}
+          ) : null}
 
           {!showFallback && (
             <LinearGradient

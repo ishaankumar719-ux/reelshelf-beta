@@ -47,7 +47,8 @@ import { goBackOrDiscover } from '@/hooks/useCommunityNavigation';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
 import { parseMediaRouteId } from '@/lib/tmdb';
 import type { MediaMeta } from '@/lib/supabase/mediaActions';
-import { canonicalBookRouteId } from '@/lib/bookIdentity';
+import { canonicalBookRouteId, getFranchiseBookForRouteId } from '@/lib/bookIdentity';
+import { fetchBookDetail, type BookDetail } from '@/lib/bookDetail';
 import { fetchRelatedBooks } from '@/lib/relatedBooks';
 import type { PosterRowItem } from '@/components/MediaPosterRow';
 
@@ -115,12 +116,33 @@ function MediaDetailContent() {
   const recommendationsLoading = !isBook && live.recommendations.status === 'loading';
   const watchProvidersLoading  = !isBook && live.watchProviders.status === 'loading';
 
+  // Books outside the built-in seed set: author, year, description and genres
+  // come from Google Books (lib/bookDetail.ts). Seed values win where present;
+  // a catalogued franchise book keeps its first-publication year.
+  const [bookDetail, setBookDetail] = useState<BookDetail | null>(null);
+  const seedHasText = !!seedDetail?.synopsis && !!seedDetail?.author;
+  const needCover = isBook && !posterUrl;
+  useEffect(() => {
+    if (!isBook || (seedHasText && !needCover)) return;
+    let cancelled = false;
+    fetchBookDetail(id, title ?? '', needCover).then((d) => { if (!cancelled) setBookDetail(d); });
+    return () => { cancelled = true; };
+  }, [isBook, seedHasText, needCover, id, title]);
+  const heroPosterUrl = posterUrl || bookDetail?.coverUrl || null;
+  const cataloguedBook = isBook ? getFranchiseBookForRouteId(id) : undefined;
+
   const detail: MediaDetailRecord = isBook
-    ? (seedDetail ?? {
-        year: 0, backdropUrl: null, synopsis: '', runtimeMinutes: null, genres: [],
-        rating: null, cast: [], director: null, creator: null, writer: null,
-        composer: null, author: null, dominantColors: [],
-      })
+    ? {
+        ...(seedDetail ?? {
+          year: 0, backdropUrl: null, synopsis: '', runtimeMinutes: null, genres: [],
+          rating: null, cast: [], director: null, creator: null, writer: null,
+          composer: null, author: null, dominantColors: [],
+        }),
+        ...(seedDetail?.year ? {} : { year: cataloguedBook?.year ?? bookDetail?.year ?? 0 }),
+        ...(seedDetail?.author ? {} : { author: bookDetail?.author ?? null }),
+        ...(seedDetail?.synopsis ? {} : { synopsis: bookDetail?.synopsis ?? '' }),
+        ...(seedDetail?.genres?.length ? {} : { genres: bookDetail?.genres ?? [] }),
+      }
     : {
         year:           live.details.data?.year ?? seedDetail?.year ?? 0,
         backdropUrl:    live.details.data?.backdropUrl ?? live.fallbackBackdrop.data ?? null,
@@ -211,7 +233,7 @@ function MediaDetailContent() {
     if (!isBook) return;
     let cancelled = false;
     setRelatedBooksLoading(true);
-    fetchRelatedBooks(id, detail.author, detail.genres?.[0] ?? null)
+    fetchRelatedBooks(id, detail.author, detail.genres?.[0] ?? null, title ?? null)
       .then((items) => { if (!cancelled) setRelatedBooks(items); })
       .catch(() => { if (!cancelled) setRelatedBooks([]); })
       .finally(() => { if (!cancelled) setRelatedBooksLoading(false); });
@@ -265,7 +287,7 @@ function MediaDetailContent() {
                     title={title ?? '—'}
                     year={detail.year || undefined}
                     mediaType={resolvedMediaType}
-                    posterUrl={posterUrl || null}
+                    posterUrl={heroPosterUrl}
                     detail={detail}
                     ratingRefreshKey={persistence.rating}
                     easterEgg={easterEgg}
@@ -280,7 +302,7 @@ function MediaDetailContent() {
                     title={title ?? ''}
                     synopsis={detail.synopsis || undefined}
                     mediaType={resolvedMediaType}
-                    posterUrl={posterUrl || null}
+                    posterUrl={heroPosterUrl}
                     year={detail.year || 0}
                     genres={detail.genres}
                     runtime={detail.runtimeMinutes}
@@ -350,7 +372,7 @@ function MediaDetailContent() {
                         tvId={parseMediaRouteId(id)?.tmdbId ?? ''}
                         seriesTitle={title ?? ''}
                         seriesYear={detail.year || 0}
-                        posterUrl={posterUrl || null}
+                        posterUrl={heroPosterUrl}
                         creator={detail.creator}
                         genres={detail.genres}
                         seasons={live.details.data!.seasons}
@@ -470,7 +492,7 @@ function MediaDetailContent() {
                     id={id}
                     mediaType={resolvedMediaType}
                     title={title ?? ''}
-                    posterUrl={posterUrl || null}
+                    posterUrl={heroPosterUrl}
                     year={detail.year || 0}
                     genres={detail.genres}
                     runtime={detail.runtimeMinutes}
