@@ -120,6 +120,9 @@ function describeLinkError(_error: string, description: string | null): string {
  *  server-side policy reject weak passwords via its error message — Reset
  *  Password reuses that exact same delegation, not a new invented policy). */
 export function describeUpdatePasswordError(message: string): string {
+  if (/different from the old/i.test(message)) {
+    return "Choose a password you haven't used for this account."; // same wording as the website
+  }
   if (/at least|too short|weak|should be/i.test(message)) {
     return message; // Supabase's own message here already IS the clear, specific policy text (e.g. "Password should be at least 6 characters") — passing it through is more accurate than replacing it with a vaguer generic string.
   }
