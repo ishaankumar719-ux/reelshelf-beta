@@ -1,3 +1,4 @@
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validateNewPassword } from '@/lib/passwordPolicy';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -57,9 +58,8 @@ function validateSignUpInput(fields: {
   if (!email) return 'Enter your email.';
   if (!EMAIL_FORMAT_RE.test(email)) return 'Enter a valid email address.';
 
-  if (!fields.password) return 'Choose a password.';
-  if (!fields.confirmPassword) return 'Confirm your password.';
-  if (fields.password !== fields.confirmPassword) return 'Passwords don’t match.';
+  const passwordError = validateNewPassword(fields.password, fields.confirmPassword);
+  if (passwordError) return passwordError;
 
   const username = fields.username.trim();
   if (!username) return 'Choose a username.';
@@ -250,7 +250,11 @@ export default function LoginScreen() {
                 placeholderTextColor={RS.colors.textMuted}
                 accessibilityLabel="Password"
                 accessibilityLabelledBy="label-password"
+                textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                passwordRules={mode === 'signup' ? `minlength: ${PASSWORD_MIN_LENGTH};` : undefined}
               />
+              {mode === 'signup' && <Text style={styles.hint}>{PASSWORD_HINT}</Text>}
               {mode === 'signin' && (
                 <Pressable
                   onPress={() => router.push('/forgot-password')}
@@ -276,6 +280,8 @@ export default function LoginScreen() {
                   placeholderTextColor={RS.colors.textMuted}
                   accessibilityLabel="Confirm Password"
                   accessibilityLabelledBy="label-confirm-password"
+                  textContentType="newPassword"
+                  autoComplete="new-password"
                 />
               </View>
             )}

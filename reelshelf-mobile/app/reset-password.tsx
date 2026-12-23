@@ -1,3 +1,4 @@
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validateNewPassword } from '@/lib/passwordPolicy';
 import { useEffect, useRef, useState } from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Linking from 'expo-linking';
@@ -125,12 +126,9 @@ export default function ResetPasswordScreen() {
     if (submitting) return; // functional guard, not just the disabled prop below
     setError(null);
 
-    if (password.length === 0) {
-      setError('Enter a new password.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords don’t match.');
+    const passwordError = validateNewPassword(password, confirmPassword);
+    if (passwordError) {
+      setError(passwordError);
       return;
     }
 
@@ -215,6 +213,9 @@ export default function ResetPasswordScreen() {
                   editable={!submitting}
                   accessibilityLabel="New Password"
                   accessibilityLabelledBy="label-new-password"
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  passwordRules={`minlength: ${PASSWORD_MIN_LENGTH};`}
                 />
                 <Pressable
                   onPress={() => setShowPassword((v) => !v)}
@@ -226,6 +227,7 @@ export default function ResetPasswordScreen() {
                   <MaterialIcons name={showPassword ? 'visibility-off' : 'visibility'} size={20} color={RS.colors.textSecondary} />
                 </Pressable>
               </View>
+              <Text style={styles.hint}>{PASSWORD_HINT}</Text>
             </View>
 
             <View style={styles.field}>
@@ -241,6 +243,8 @@ export default function ResetPasswordScreen() {
                   editable={!submitting}
                   accessibilityLabel="Confirm Password"
                   accessibilityLabelledBy="label-confirm-new-password"
+                  textContentType="newPassword"
+                  autoComplete="new-password"
                 />
                 <Pressable
                   onPress={() => setShowConfirm((v) => !v)}
@@ -351,6 +355,10 @@ const styles = StyleSheet.create({
   },
   eyeBtn: {
     padding: 4,
+  },
+  hint: {
+    fontSize: RS.typography.overline,
+    color:    RS.colors.textSecondary,
   },
   error: {
     fontSize:   RS.typography.caption + 1,
