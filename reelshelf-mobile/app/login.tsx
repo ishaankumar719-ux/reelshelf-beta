@@ -22,6 +22,7 @@ import { supabase } from '@/lib/supabase/client';
 import {
   claimInviteCode,
   deferSignupCompletion,
+  isUsernameAvailable,
   setProfileUsername,
   validateInviteCode,
 } from '@/lib/supabase/authFlow';
@@ -132,6 +133,11 @@ export default function LoginScreen() {
     const validation = await validateInviteCode(trimmedCode);
     if (!validation.valid) {
       setMessage(inviteErrorMessage(validation.reason));
+      return;
+    }
+
+    if ((await isUsernameAvailable(trimmedUsername)) === false) {
+      setMessage('That username is already taken. Try another.');
       return;
     }
 

@@ -89,6 +89,22 @@ export async function claimInviteCode(code: string, userId: string): Promise<boo
   return !error && !!data?.success;
 }
 
+/** True when no profile already uses this username (same rule as the unique
+ *  index: case-insensitive, trimmed). Checked before sign-up so a taken name
+ *  doesn't strand a new account (QA #7). Returns null if the check itself
+ *  failed, so the caller can still proceed and rely on the index. */
+export async function isUsernameAvailable(username: string): Promise<boolean | null> {
+  if (!supabase) return null;
+  const pattern = username.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data, error } = await supabase
+    .from('public_profiles')
+    .select('id')
+    .ilike('username', pattern)
+    .limit(1);
+  if (error) return null;
+  return (data ?? []).length === 0;
+}
+
 export async function setProfileUsername(userId: string, username: string): Promise<{ error: string | null }> {
   if (!supabase) return { error: 'Supabase is not configured.' };
   const { error } = await supabase
