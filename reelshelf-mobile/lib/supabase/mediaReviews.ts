@@ -13,6 +13,7 @@ import { toDbMediaId, toDbMediaType, type MediaMeta } from './mediaActions';
 import type { AttachmentType } from './diaryComposer';
 
 export interface MediaReviewEntry {
+  entryId:          string;
   userId:           string;
   username:         string | null;
   displayName:      string | null;
@@ -30,7 +31,7 @@ export interface MediaReviewEntry {
   reviewCoverSource: 'default' | 'tmdb_poster' | 'tmdb_backdrop' | 'upload' | null;
 }
 
-const REVIEW_ROW_SELECT = 'user_id, rating, review, watched_date, favourite, rewatch, contains_spoilers, watched_in_cinema, attachment_url, attachment_type, review_cover_url, review_cover_source';
+const REVIEW_ROW_SELECT = 'id, user_id, rating, review, watched_date, favourite, rewatch, contains_spoilers, watched_in_cinema, attachment_url, attachment_type, review_cover_url, review_cover_source';
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured');
@@ -38,6 +39,7 @@ function requireClient() {
 }
 
 interface RawReviewRow {
+  id:                string;
   user_id:           string;
   rating:            number | string | null;
   review:            string | null;
@@ -84,6 +86,7 @@ async function attachProfiles(client: NonNullable<typeof supabase>, rows: RawRev
     .map((r) => {
       const profile = profileById.get(r.user_id)!;
       return {
+        entryId:          r.id,
         userId:           r.user_id,
         username:         profile.username ?? null,
         displayName:      profile.display_name ?? null,

@@ -6,6 +6,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { supabase } from '@/lib/supabase/client';
 import { completePendingSignupIfAny } from '@/lib/supabase/authFlow';
 import { identifyUser, resetAnalyticsUser } from '@/lib/observability/analytics';
+import { resetBlockedIds } from '@/lib/moderation';
 
 // Every per-user AsyncStorage cache in the app (Daily Pick, Because You
 // Loved, and mediaStorage.ts's shelf/watched/rating/review/history state)
@@ -147,6 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // ever reach the rest of the app as a real auth-state change.
         return;
       }
+      if ((nextSession?.user?.id ?? null) !== currentUserIdRef.current) resetBlockedIds();
       setSession(nextSession);
       if (nextSession?.user) {
         hadSessionRef.current = true;

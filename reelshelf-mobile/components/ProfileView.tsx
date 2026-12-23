@@ -56,6 +56,7 @@ import { trackFollowCompleted, trackListCreated, trackProfileOpened } from '@/li
 import { fetchRecentActivity, type ActivityItem } from '@/lib/supabase/recentActivity';
 import { getActivityKey, getMediaKey } from '@/utils/listKeys';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
+import { pickOption, promptBlock, promptReport, unblock, useBlockedIds } from '@/lib/moderation';
 
 type TabKey = 'overview' | 'movies' | 'tv' | 'books' | 'reviews' | 'lists' | 'diary';
 const TABS: { key: TabKey; label: string }[] = [
@@ -123,6 +124,8 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
   const { user: sessionUser } = useAuth();
   const { celebrateNewBadges } = useBadgeCelebration();
   const isOwnProfile = sessionUser?.id === userId;
+  const blockedIds = useBlockedIds();
+  const isBlocked = blockedIds.has(userId);
   const insets = useSafeAreaInsets();
   // ?edit=1 auto-opens the Edit Profile modal — used by Settings > Edit Profile,
   // which has no dedicated route of its own to link to (EditProfileModal is a
@@ -469,6 +472,17 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
   const recentlyWatched = (diary ?? []).filter((e) => e.poster).slice(0, 15);
   const rushmoreTabSlots = rushmoreSlots.filter((s) => s.mediaType === rushmoreActiveTab);
 
+  const profileName = profile?.displayName || profile?.username || 'this member';
+  const openProfileMenu = async () => {
+    const options = ['Report profile', isBlocked ? 'Unblock' : 'Block'];
+    const choice = await pickOption(profileName, options, isBlocked ? undefined : 1);
+    if (choice === 0) await promptReport('profile', userId, userId);
+    if (choice === 1) {
+      if (isBlocked) await unblock(userId);
+      else await promptBlock(userId, profileName);
+    }
+  };
+
   return (
     <AtmosphereProvider initialBaseColors={atmosphereColors}>
       <View style={styles.screen}>
@@ -487,6 +501,17 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
               hitSlop={12}
             >
               <MaterialIcons name="settings" size={22} color={RS.colors.textPrimary} />
+            </Pressable>
+          )}
+          {!isOwnProfile && sessionUser && (
+            <Pressable
+              style={[styles.settingsBtn, { top: insets.top + RS.spacing.sm }]}
+              onPress={() => void openProfileMenu()}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="More options"
+            >
+              <MaterialIcons name="more-horiz" size={24} color={RS.colors.textPrimary} />
             </Pressable>
           )}
 
@@ -598,6 +623,16 @@ export function ProfileView({ userId, showBackButton }: ProfileViewProps) {
               )}
               {!isOwnProfile ? <MessageProfileButton profileId={userId} following={following} /> : null}
             </View>
+            {!isOwnProfile && isBlocked ? (
+              <View style={styles.blockedBanner}>
+                <Text style={styles.blockedText}>
+                  You&apos;ve blocked {profileName}. They can&apos;t message you, and their reviews and comments are hidden from you.
+                </Text>
+                <Pressable onPress={() => void unblock(userId)} hitSlop={8} accessibilityRole="button">
+                  <Text style={styles.blockedAction}>Unblock</Text>
+                </Pressable>
+              </View>
+            ) : null}
 
             {/* ── Glass segmented tab strip ────────────────────────────── */}
             <GlassTabStrip tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
@@ -1038,6 +1073,9 @@ const styles = StyleSheet.create({
   profileProgress: { width: '100%', gap: RS.spacing.xs, marginTop: RS.spacing.md },
   profileProgressLabel: { alignSelf: 'flex-start', fontSize: RS.typography.overline, fontWeight: '700', color: RS.colors.textMuted, textTransform: 'uppercase', letterSpacing: RS.letterSpacing.wide },
   profileAchievementHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: RS.spacing.xs },
+  blockedBanner: { marginTop: RS.spacing.md, marginHorizontal: RS.spacing.md, padding: RS.spacing.md, borderRadius: RS.card.radius, borderWidth: 0.5, borderColor: RS.colors.border, backgroundColor: RS.colors.card, gap: RS.spacing.xs },
+  blockedText: { fontSize: RS.typography.caption, color: RS.colors.textSecondary, lineHeight: 18 },
+  blockedAction: { fontSize: RS.typography.caption, fontWeight: '700', color: RS.colors.accent },
   editBtn: { marginTop: RS.spacing.sm, borderRadius: RS.button.radius, borderWidth: 1, borderColor: RS.button.secondaryBorder, paddingHorizontal: RS.spacing.lg, paddingVertical: RS.spacing.sm + 2 },
   followingBtn: { borderColor: RS.button.primaryBorder, backgroundColor: RS.button.primaryFill },
   editLabel: { fontSize: RS.typography.body, fontWeight: '700', color: RS.colors.textPrimary },

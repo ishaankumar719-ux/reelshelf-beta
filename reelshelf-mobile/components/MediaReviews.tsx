@@ -10,6 +10,7 @@ import { UniversalReviewComposer } from '@/components/UniversalReviewComposer';
 import { CommentPanel } from '@/components/activity/ActivityCard';
 import { RS } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useBlockedIds } from '@/lib/moderation';
 import type { MediaType } from '@/data/seedHomeContent';
 import type { DiaryEntryFull } from '@/lib/supabase/diaryComposer';
 import {
@@ -52,6 +53,7 @@ export function MediaReviews({
   review, containsSpoilers, onReviewSaved,
 }: MediaReviewsProps) {
   const { user } = useAuth();
+  const blockedIds = useBlockedIds();
   const [composerOpen, setComposerOpen] = useState(false);
 
   const [friendStatus, setFriendStatus] = useState<ListStatus>('loading');
@@ -154,8 +156,8 @@ export function MediaReviews({
           <Text style={styles.emptyText}>No friends have reviewed this yet.</Text>
         ) : (
           <View style={styles.cardList}>
-            {friendReviews.map((entry) => (
-              <MediaReviewCard key={getMediaKey('friend-review', entry.userId)} entry={entry} />
+            {friendReviews.filter((entry) => !blockedIds.has(entry.userId)).map((entry) => (
+              <MediaReviewCard key={getMediaKey('friend-review', entry.userId)} entry={entry} canModerate={!!user && entry.userId !== user.id} />
             ))}
           </View>
         )}
@@ -171,8 +173,8 @@ export function MediaReviews({
           <Text style={styles.emptyText}>No community reviews yet.</Text>
         ) : (
           <View style={styles.cardList}>
-            {communityReviews.map((entry) => (
-              <MediaReviewCard key={getMediaKey('community-review', entry.userId)} entry={entry} />
+            {communityReviews.filter((entry) => !blockedIds.has(entry.userId)).map((entry) => (
+              <MediaReviewCard key={getMediaKey('community-review', entry.userId)} entry={entry} canModerate={!!user && entry.userId !== user.id} />
             ))}
           </View>
         )}

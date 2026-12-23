@@ -29,6 +29,7 @@ import {
   toggleDiaryEntryLike,
   type ActivityComment,
 } from '@/lib/supabase/activitySocial';
+import { openContentMenu, useBlockedIds } from '@/lib/moderation';
 
 // ── type config — exact real TYPE_CONFIG labels/verbs ──────────────────────
 const TYPE_CONFIG: Record<ActivityType, { label: string; verb: string; dotColor: string }> = {
@@ -121,11 +122,14 @@ function CommentLine({
   comment,
   indented,
   onReply,
+  canModerate = false,
 }: {
   comment: ActivityComment;
   indented: boolean;
   onReply?: () => void;
+  canModerate?: boolean;
 }) {
+  const authorName = comment.displayName ?? comment.username ?? 'Someone';
   return (
     <View style={[styles.commentRow, indented && styles.commentRowIndented]}>
       <SmallAvatar url={comment.avatarUrl} name={comment.displayName ?? comment.username ?? 'Someone'} />
@@ -133,6 +137,17 @@ function CommentLine({
         <View style={styles.commentHeaderRow}>
           <Text style={styles.commentName}>{comment.displayName ?? comment.username ?? 'Someone'}</Text>
           <Text style={styles.commentMeta}>{timeAgo(comment.createdAt)}</Text>
+          {canModerate ? (
+            <Pressable
+              hitSlop={10}
+              style={{ marginLeft: 'auto' }}
+              accessibilityRole="button"
+              accessibilityLabel={`More options for ${authorName}'s comment`}
+              onPress={() => void openContentMenu({ targetType: 'comment', targetId: comment.id, authorId: comment.userId, authorName })}
+            >
+              <MaterialIcons name="more-horiz" size={16} color={RS.colors.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
         {comment.body ? <Text style={styles.commentText}>{comment.body}</Text> : null}
         {comment.attachmentUrl ? (
@@ -156,6 +171,7 @@ function CommentLine({
 // parentCommentId, matching ReviewCard.tsx's CommentThread grouping.
 export function CommentPanel({ diaryEntryId, onCommentAdded }: { diaryEntryId: string; onCommentAdded: () => void }) {
   const { user } = useAuth();
+  const blockedIds = useBlockedIds();
   const [comments, setComments] = useState<ActivityComment[] | null>(null);
   const [body, setBody] = useState('');
   const [attachment, setAttachment] = useState<AttachmentValue | null>(null);
@@ -204,8 +220,11 @@ export function CommentPanel({ diaryEntryId, onCommentAdded }: { diaryEntryId: s
     setReplyingTo({ id: comment.id, name: comment.displayName ?? comment.username ?? 'Someone' });
   };
 
-  const rootComments = (comments ?? []).filter((c) => !c.parentCommentId);
-  const repliesFor = (parentId: string) => (comments ?? []).filter((c) => c.parentCommentId === parentId);
+  // Comments from people you've blocked are hidden (QA #4).
+  const visible = (comments ?? []).filter((c) => !blockedIds.has(c.userId));
+  const rootComments = visible.filter((c) => !c.parentCommentId);
+  const repliesFor = (parentId: string) => visible.filter((c) => c.parentCommentId === parentId);
+  const canModerate = (c: ActivityComment) => !!user && c.userId !== user.id;
 
   return (
     <View style={styles.commentPanel}>
@@ -216,9 +235,9 @@ export function CommentPanel({ diaryEntryId, onCommentAdded }: { diaryEntryId: s
       ) : (
         rootComments.map((c) => (
           <View key={c.id}>
-            <CommentLine comment={c} indented={false} onReply={() => startReply(c)} />
+            <CommentLine comment={c} indented={false} onReply={() => startReply(c)} canModerate={canModerate(c)} />
             {repliesFor(c.id).map((r) => (
-              <CommentLine key={r.id} comment={r} indented />
+              <CommentLine key={r.id} comment={r} indented canModerate={canModerate(r)} />
             ))}
           </View>
         ))
@@ -290,6 +309,7 @@ export function ActivityCard({ event, initialLikeCount = 0, initialCommentCount 
   const [likeCount, setLikeCount] = useState(initialLikeCount);
   const [commentCount, setCommentCount] = useState(initialCommentCount);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const blockedIds = useBlockedIds();
 
   const cfg = TYPE_CONFIG[event.type];
   const name = event.profile.displayName ?? event.profile.username ?? 'ReelShelf Member';
@@ -361,6 +381,8 @@ export function ActivityCard({ event, initialLikeCount = 0, initialCommentCount 
       </Text>
     );
   }
+
+  if (blockedIds.has(event.userId)) return null; // hidden: you blocked this person (QA #4)
 
   return (
     <View style={styles.card}>

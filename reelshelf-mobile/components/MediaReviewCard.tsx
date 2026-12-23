@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RS } from '@/constants/theme';
 import { SpoilerBlur } from '@/components/SpoilerBlur';
 import type { MediaReviewEntry } from '@/lib/supabase/mediaReviews';
+import { openContentMenu } from '@/lib/moderation';
 
 // Shared review-card display for Friend/Community Reviews on Media Detail —
 // both sections show many different USERS' reviews of the SAME title, so the
@@ -18,7 +19,7 @@ import type { MediaReviewEntry } from '@/lib/supabase/mediaReviews';
 // adds favourite/rewatch badges to reach the full rating/text/GIF/image/
 // cinema/spoiler/favourite/rewatch field set. Used identically by both
 // sections so there is exactly one card implementation, not two.
-export function MediaReviewCard({ entry }: { entry: MediaReviewEntry }) {
+export function MediaReviewCard({ entry, canModerate = false }: { entry: MediaReviewEntry; canModerate?: boolean }) {
   const name = entry.displayName || entry.username || 'ReelShelf Member';
   const [avatarBroken, setAvatarBroken] = useState(false);
   const [attachmentBroken, setAttachmentBroken] = useState(false);
@@ -28,7 +29,7 @@ export function MediaReviewCard({ entry }: { entry: MediaReviewEntry }) {
 
   return (
     <View style={styles.card}>
-      <Pressable style={styles.headerRow} onPress={openProfile} hitSlop={4}>
+      <Pressable style={[styles.headerRow, canModerate && { paddingRight: 28 }]} onPress={openProfile} hitSlop={4}>
         {entry.avatarUrl && !avatarBroken ? (
           <Image source={{ uri: entry.avatarUrl }} style={styles.avatar} contentFit="cover" onError={() => setAvatarBroken(true)} />
         ) : (
@@ -49,6 +50,17 @@ export function MediaReviewCard({ entry }: { entry: MediaReviewEntry }) {
           </View>
         </View>
       </Pressable>
+      {canModerate && (
+        <Pressable
+          style={styles.moreBtn}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={`More options for ${name}'s review`}
+          onPress={() => void openContentMenu({ targetType: 'review', targetId: entry.entryId, authorId: entry.userId, authorName: name })}
+        >
+          <MaterialIcons name="more-horiz" size={20} color={RS.colors.textSecondary} />
+        </Pressable>
+      )}
 
       {entry.review ? (
         <SpoilerBlur active={entry.containsSpoilers}>
@@ -92,6 +104,7 @@ export function MediaReviewCard({ entry }: { entry: MediaReviewEntry }) {
 }
 
 const styles = StyleSheet.create({
+  moreBtn: { position: 'absolute', top: 10, right: 10, padding: 4 },
   card: {
     borderRadius:    RS.card.radius,
     borderWidth:     0.5,
